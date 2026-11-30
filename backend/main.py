@@ -18,7 +18,7 @@ import shutil
 
 from fastapi import FastAPI, HTTPException, Request, status, UploadFile, File, Form
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import HTMLResponse, JSONResponse
+from fastapi.responses import HTMLResponse, JSONResponse, FileResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field, field_validator
 import pandas as pd
@@ -36,6 +36,8 @@ MODEL_PATH    = os.path.join(BASE_DIR, "ml", "comfort_model.joblib")
 METADATA_PATH = os.path.join(BASE_DIR, "ml", "model_metadata.json")
 STATIC_DIR    = os.path.join(BASE_DIR, "backend", "static")
 UPLOADS_DIR   = os.path.join(STATIC_DIR, "uploads")
+FRONTEND_DIST = os.path.join(BASE_DIR, "frontend", "dist")
+FRONTEND_ASSETS = os.path.join(FRONTEND_DIST, "assets")
 UNITY_PANORAMA_DIR = os.path.join(BASE_DIR, "unity", "VitaVerseVR", "Assets", "Panoramas")
 UNITY_MEMORY_AUDIO_DIR = os.path.join(BASE_DIR, "unity", "VitaVerseVR", "Assets", "Resources", "Audio", "MemoryAudio")
 
@@ -185,6 +187,8 @@ app.add_middleware(
 # Serve static files and uploads over local HTTP
 if os.path.isdir(STATIC_DIR):
     app.mount("/static", StaticFiles(directory=STATIC_DIR), name="static")
+if os.path.isdir(FRONTEND_ASSETS):
+    app.mount("/assets", StaticFiles(directory=FRONTEND_ASSETS), name="react_assets")
 
 # ── Schemas ────────────────────────────────────────────────────────────────
 
@@ -722,9 +726,12 @@ async def predict_comfort(payload: PatientInput):
 
 # ── Dual-Screen Clinician Console ──────────────────────────────────────────
 
-@app.get("/console", response_class=HTMLResponse, summary="Clinician VR Console")
-@app.get("/demo",    response_class=HTMLResponse, summary="Clinician VR Console")
+@app.get("/console", summary="Clinician VR Console")
+@app.get("/demo",    summary="Clinician VR Console")
 async def demo_dashboard():
+    dist_index = os.path.join(FRONTEND_DIST, "index.html")
+    if os.path.isfile(dist_index):
+        return FileResponse(dist_index)
     html_content = r"""<!DOCTYPE html>
 <html lang="en">
 <head>

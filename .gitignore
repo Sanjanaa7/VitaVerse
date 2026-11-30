@@ -63,3 +63,10 @@ backend/static/uploads/custom_*
 backend/static/uploads/memory_*
 unity/VitaVerseVR/Assets/Panoramas/custom_*
 unity/VitaVerseVR/Assets/Resources/Audio/MemoryAudio/memory_*
+
+# Node
+node_modules/
+frontend/node_modules/
+!frontend/dist/
+
+
