@@ -845,15 +845,139 @@ async def demo_dashboard():
       50% { opacity: 0.35; transform: scale(0.85); }
     }
 
-    /* ── Main Clinical Grid ── */
-    .clinical-grid {
+    /* ── App Layout & Sidebar Navigation ── */
+    .app-layout {
+      display: flex;
+      gap: 16px;
+      align-items: stretch;
+      min-height: calc(100vh - 32px);
+    }
+    .sidebar {
+      width: 250px;
+      flex-shrink: 0;
+      background: var(--surface);
+      border: 1px solid var(--card-border);
+      border-radius: 10px;
+      padding: 16px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      box-shadow: 0 4px 20px rgba(0, 0, 0, 0.35);
+    }
+    .sidebar-brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding-bottom: 12px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+    }
+    .sidebar-nav {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      flex: 1;
+    }
+    .nav-tab {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 10px 12px;
+      border-radius: 8px;
+      background: transparent;
+      border: 1px solid transparent;
+      color: var(--text-muted);
+      cursor: pointer;
+      text-align: left;
+      transition: all 0.18s ease-in-out;
+      width: 100%;
+    }
+    .nav-tab:hover {
+      background: rgba(255, 255, 255, 0.04);
+      color: #fff;
+      border-color: rgba(255, 255, 255, 0.08);
+    }
+    .nav-tab.active {
+      background: linear-gradient(135deg, rgba(2, 132, 199, 0.22), rgba(6, 182, 212, 0.14));
+      border-color: rgba(6, 182, 212, 0.45);
+      color: #fff;
+      box-shadow: 0 0 14px rgba(6, 182, 212, 0.18);
+    }
+    .nav-icon {
+      font-size: 1.15rem;
+      width: 24px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .nav-text {
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+    }
+    .nav-title {
+      font-size: 0.8rem;
+      font-weight: 700;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .nav-sub {
+      font-size: 0.65rem;
+      color: var(--text-dim);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .nav-tab.active .nav-sub {
+      color: #7dd3fc;
+    }
+    .sidebar-footer {
+      padding-top: 12px;
+      border-top: 1px solid rgba(255, 255, 255, 0.08);
+    }
+
+    .main-content {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      min-width: 0;
+    }
+
+    .tab-panel {
+      display: none;
+      animation: tabFadeIn 0.2s ease-out;
+    }
+    .tab-panel.active {
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+    @keyframes tabFadeIn {
+      from { opacity: 0; transform: translateY(4px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .panel-grid-2col {
       display: grid;
-      grid-template-columns: 360px 1fr;
+      grid-template-columns: 1fr 1fr;
       gap: 16px;
       align-items: start;
     }
+
+    .scenario-grid-3col {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+    }
+
     @media (max-width: 1080px) {
-      .clinical-grid { grid-template-columns: 1fr; }
+      .app-layout { flex-direction: column; }
+      .sidebar { width: 100%; }
+      .sidebar-nav { flex-direction: row; flex-wrap: wrap; }
+      .nav-tab { flex: 1 1 45%; }
+      .panel-grid-2col { grid-template-columns: 1fr; }
+      .scenario-grid-3col { grid-template-columns: 1fr; }
     }
 
     /* ── Cards ── */
@@ -1327,353 +1451,447 @@ async def demo_dashboard():
 </head>
 <body>
 <div class="app-container">
+  <div class="app-layout">
 
-  <!-- ── Hospital Telemetry Header ── -->
-  <header class="hospital-header">
-    <div class="hospital-brand">
-      <div class="cross-icon">✚</div>
-      <div>
-        <div class="brand-title">VitaVerse Clinical Console</div>
-        <div class="brand-sub">AI-Driven Personalized VR Palliative Care System · Phase 2</div>
-      </div>
-    </div>
-    <div class="meta-pills">
-      <div class="meta-pill">Patient: <strong>#VV-4029</strong></div>
-      <div class="meta-pill">Unit: <strong>Palliative Care VR-3</strong></div>
-      <div class="meta-pill">Server: <strong>127.0.0.1:8000</strong></div>
-      <div class="meta-pill status-live">
-        <span class="live-pulse"></span>
-        <span id="unitySyncLabel">Unity VR Synced</span>
-      </div>
-    </div>
-  </header>
-
-  <!-- ── Main Grid ── -->
-  <div class="clinical-grid">
-
-    <!-- ── Left Column: Telemetry Controls ── -->
-    <div class="left-stack" style="display:flex; flex-direction:column; gap:16px;">
-
-      <!-- Patient Vitals Tile -->
-      <div class="card">
-        <div class="card-head">
-          <span class="card-title">Patient Biofeedback Telemetry</span>
-          <span class="card-tag">Lead II Active</span>
+    <!-- ── Left Navigation Sidebar ── -->
+    <aside class="sidebar">
+      <div class="sidebar-brand">
+        <div class="cross-icon">✚</div>
+        <div>
+          <div class="brand-title">VitaVerse</div>
+          <div class="brand-sub">Clinical VR Console</div>
         </div>
-
-        <!-- SpO2 -->
-        <div class="vital-tile spo2-tile">
-          <div class="vital-top">
-            <span class="vital-label">SpO₂ Oxygen Saturation</span>
-            <span class="vital-norm">Normal: 95 – 100%</span>
-          </div>
-          <div class="vital-num-row">
-            <div><span class="vital-val spo2-val" id="spo2Val">98.0</span><span class="vital-unit">%</span></div>
-            <span style="font-size:0.7rem; color:#38bdf8; font-weight:600;">Optimal</span>
-          </div>
-          <input type="range" id="spo2" min="70" max="100" step="0.5" value="98.0" oninput="updateVital('spo2')">
-        </div>
-
-        <!-- Heart Rate -->
-        <div class="vital-tile hr-tile">
-          <div class="vital-top">
-            <span class="vital-label">Heart Rate (Pulse)</span>
-            <span class="vital-norm">Resting: 60 – 100 bpm</span>
-          </div>
-          <div class="vital-num-row">
-            <div><span class="vital-val hr-val" id="hrVal">72</span><span class="vital-unit">bpm</span></div>
-            <span style="font-size:0.7rem; color:#fb7185; font-weight:600;">Sinus Rhythm</span>
-          </div>
-          <input type="range" id="hr" min="40" max="180" step="1" value="72" oninput="updateVital('hr')">
-        </div>
-
-        <!-- HRV -->
-        <div class="vital-tile hrv-tile">
-          <div class="vital-top">
-            <span class="vital-label">Heart Rate Variability</span>
-            <span class="vital-norm">Autonomic Tone</span>
-          </div>
-          <div class="vital-num-row">
-            <div><span class="vital-val hrv-val" id="hrvVal">65</span><span class="vital-unit">ms</span></div>
-            <span style="font-size:0.7rem; color:#34d399; font-weight:600;">Balanced</span>
-          </div>
-          <input type="range" id="hrv" min="5" max="180" step="1" value="65" oninput="updateVital('hrv')">
-        </div>
-
-        <!-- Controls -->
-        <div class="btn-row">
-          <button class="btn btn-primary" onclick="analyze()">Analyze &amp; Stream to VR ▶</button>
-          <button class="btn btn-secondary" onclick="resetForm()">Reset</button>
-        </div>
-
-        <!-- Safety Alert -->
-        <div id="safetyAlert" class="safety-banner"></div>
       </div>
 
-      <!-- Quick Preset Profiles -->
-      <div class="card">
-        <div class="card-head">
-          <span class="card-title">Simulated Patient Profiles</span>
-          <span class="card-tag">Presets</span>
-        </div>
-
-        <button class="scenario-btn" onclick="loadScenario(98, 68, 75)">
-          <div class="sc-info">
-            <strong>Scenario 1: Stable &amp; Relaxed</strong>
-            <span>SpO₂ 98.0% · HR 68 bpm · HRV 75 ms</span>
+      <nav class="sidebar-nav">
+        <!-- Tab 1 -->
+        <button class="nav-tab active" id="btn-tab-telemetry" onclick="switchTab('tab-telemetry', this)">
+          <span class="nav-icon">📊</span>
+          <div class="nav-text">
+            <span class="nav-title">Telemetry &amp; AI</span>
+            <span class="nav-sub">Biofeedback &amp; SHAP</span>
           </div>
-          <span class="sc-tag sc-calm">CALM</span>
         </button>
 
-        <button class="scenario-btn" onclick="loadScenario(94.5, 88, 38)">
-          <div class="sc-info">
-            <strong>Scenario 2: Mild Autonomic Fluctuation</strong>
-            <span>SpO₂ 94.5% · HR 88 bpm · HRV 38 ms</span>
+        <!-- Tab 2 -->
+        <button class="nav-tab" id="btn-tab-environments" onclick="switchTab('tab-environments', this)">
+          <span class="nav-icon">🌐</span>
+          <div class="nav-text">
+            <span class="nav-title">Scenarios &amp; VR</span>
+            <span class="nav-sub">Profiles &amp; 360° Scenes</span>
           </div>
-          <span class="sc-tag sc-adjust">ADJUST</span>
         </button>
 
-        <button class="scenario-btn" onclick="loadScenario(90, 112, 19)">
-          <div class="sc-info">
-            <strong>Scenario 3: Elevated Stress / Distress</strong>
-            <span>SpO₂ 90.0% · HR 112 bpm · HRV 19 ms</span>
+        <!-- Tab 3 -->
+        <button class="nav-tab" id="btn-tab-personalized" onclick="switchTab('tab-personalized', this)">
+          <span class="nav-icon">🌄</span>
+          <div class="nav-text">
+            <span class="nav-title">Personalized Therapy</span>
+            <span class="nav-sub">Custom 360° &amp; Audio</span>
           </div>
-          <span class="sc-tag sc-support">SUPPORT</span>
         </button>
+
+        <!-- Tab 4 -->
+        <button class="nav-tab" id="btn-tab-audit" onclick="switchTab('tab-audit', this)">
+          <span class="nav-icon">📋</span>
+          <div class="nav-text">
+            <span class="nav-title">Session Audit Log</span>
+            <span class="nav-sub">Real-Time Audit Trail</span>
+          </div>
+        </button>
+      </nav>
+
+      <div class="sidebar-footer">
+        <div class="meta-pill status-live" style="width:100%; justify-content:center;">
+          <span class="live-pulse"></span>
+          <span>VR Sync: ~1.2s</span>
+        </div>
+        <div style="font-size:0.68rem; color:var(--text-dim); text-align:center; margin-top:8px;">
+          Palliative Dual-Screen Protocol
+        </div>
       </div>
+    </aside>
 
-      <!-- Custom 360° Photo Upload Card -->
-      <div class="card">
-        <div class="card-head">
-          <span class="card-title">Upload Custom 360° Photo</span>
-          <span class="card-tag">Patient Horizon</span>
+    <!-- ── Main Content Area ── -->
+    <main class="main-content">
+
+      <!-- ── Hospital Telemetry Header ── -->
+      <header class="hospital-header">
+        <div class="hospital-brand">
+          <div style="display:flex; flex-direction:column;">
+            <div style="font-size:0.95rem; font-weight:700; color:#fff;" id="headerTabTitle">Patient Biofeedback &amp; AI Assessment</div>
+            <div class="brand-sub">Closed-Loop VR Palliative Care Biofeedback System</div>
+          </div>
         </div>
-
-        <form id="uploadForm" onsubmit="handleUpload(event)" style="display:flex; flex-direction:column; gap:9px;">
-          <div>
-            <label style="font-size:0.7rem; color:var(--text-muted); font-weight:700; display:block; margin-bottom:4px; text-transform:uppercase;">
-              360° Panorama File (.jpg, .png, .exr):
-            </label>
-            <input type="file" id="customFile" accept=".jpg,.jpeg,.png,.exr" required
-                   style="font-size:0.74rem; color:#cbd5e1; width:100%; padding:6px; background:var(--card-bg); border:1px solid var(--card-border); border-radius:5px;">
+        <div class="meta-pills">
+          <div class="meta-pill">Patient: <strong>#VV-4029</strong></div>
+          <div class="meta-pill">Unit: <strong>Palliative Care VR-3</strong></div>
+          <div class="meta-pill" style="border-color:rgba(56,189,248,0.35);">
+            <strong style="color:#38bdf8;">VR Stream:</strong> <span id="headerActiveScene" style="color:#e2e8f0; font-weight:700;">Tranquil Pool</span>
           </div>
-
-          <div>
-            <label style="font-size:0.7rem; color:var(--text-muted); font-weight:700; display:block; margin-bottom:4px; text-transform:uppercase;">
-              Environment Label:
-            </label>
-            <input type="text" id="customTitle" placeholder="e.g. Patient's Garden / Childhood Veranda"
-                   style="font-size:0.75rem; color:#fff; width:100%; padding:7px 9px; background:var(--card-bg); border:1px solid var(--card-border); border-radius:5px; outline:none;">
+          <div class="meta-pill status-live">
+            <span class="live-pulse"></span>
+            <span id="unitySyncLabel">Unity VR Synced</span>
           </div>
-
-          <div>
-            <label style="font-size:0.7rem; color:var(--text-muted); font-weight:700; display:block; margin-bottom:4px; text-transform:uppercase;">
-              Therapeutic Comfort Tier:
-            </label>
-            <select id="customComfortClass"
-                    style="font-size:0.75rem; color:#f1f5f9; width:100%; padding:7px 9px; background:var(--card-bg); border:1px solid var(--card-border); border-radius:5px; outline:none;">
-              <option value="calm">🟢 Tier 1: Calm / Relaxation</option>
-              <option value="adjust">🟡 Tier 2: Adjust / Recalibration</option>
-              <option value="support">🟣 Tier 3: Support / Grounded Refuge</option>
-            </select>
-          </div>
-
-          <button type="submit" id="uploadSubmitBtn" class="btn btn-primary" style="margin-top:4px;">
-            Upload &amp; Stream to VR Headset ▶
-          </button>
-          <div id="uploadFeedback" style="font-size:0.72rem; font-weight:600; display:none; padding:7px 9px; border-radius:4px; text-align:center;"></div>
-        </form>
-      </div>
-
-      <!-- Memory Audio Therapy Card -->
-      <div class="card" id="memoryAudioCard">
-        <div class="card-head">
-          <span class="card-title">Memory Audio Therapy</span>
-          <span class="card-tag" style="background:rgba(217,70,239,0.15); color:#e879f9; border-color:rgba(217,70,239,0.3);">Reminiscence Audio</span>
         </div>
-        <div style="font-size:0.71rem; color:var(--text-muted); line-height:1.35; margin-bottom:8px;">
-          Upload a patient's personal voice recording, prayer, or calming music. When enabled, it plays with every scenario regardless of environment.
-        </div>
+      </header>
 
-        <!-- Upload Form -->
-        <form id="memoryAudioForm" onsubmit="handleMemoryAudioUpload(event)" style="display:flex; flex-direction:column; gap:8px;">
-          <div>
-            <label style="font-size:0.68rem; color:var(--text-muted); font-weight:700; display:block; margin-bottom:3px; text-transform:uppercase;">
-              Audio File (.mp3, .wav, .m4a):
-            </label>
-            <input type="file" id="memoryAudioFile" accept=".mp3,.wav,.ogg,.m4a" required
-                   style="font-size:0.73rem; color:#cbd5e1; width:100%; padding:5px; background:var(--card-bg); border:1px solid var(--card-border); border-radius:5px;">
+      <!-- ── Tab 1: Patient Biofeedback Telemetry + AI Comfort Assessment & SHAP Attribution ── -->
+      <section id="tab-telemetry" class="tab-panel active">
+        <div class="panel-grid-2col">
+
+          <!-- Left Card: Patient Biofeedback Telemetry -->
+          <div class="card">
+            <div class="card-head">
+              <span class="card-title">Patient Biofeedback Telemetry</span>
+              <span class="card-tag">Lead II Active</span>
+            </div>
+
+            <!-- SpO2 -->
+            <div class="vital-tile spo2-tile">
+              <div class="vital-top">
+                <span class="vital-label">SpO₂ Oxygen Saturation</span>
+                <span class="vital-norm">Normal: 95 – 100%</span>
+              </div>
+              <div class="vital-num-row">
+                <div><span class="vital-val spo2-val" id="spo2Val">98.0</span><span class="vital-unit">%</span></div>
+                <span style="font-size:0.7rem; color:#38bdf8; font-weight:600;">Optimal</span>
+              </div>
+              <input type="range" id="spo2" min="70" max="100" step="0.5" value="98.0" oninput="updateVital('spo2')">
+            </div>
+
+            <!-- Heart Rate -->
+            <div class="vital-tile hr-tile">
+              <div class="vital-top">
+                <span class="vital-label">Heart Rate (Pulse)</span>
+                <span class="vital-norm">Resting: 60 – 100 bpm</span>
+              </div>
+              <div class="vital-num-row">
+                <div><span class="vital-val hr-val" id="hrVal">72</span><span class="vital-unit">bpm</span></div>
+                <span style="font-size:0.7rem; color:#fb7185; font-weight:600;">Sinus Rhythm</span>
+              </div>
+              <input type="range" id="hr" min="40" max="180" step="1" value="72" oninput="updateVital('hr')">
+            </div>
+
+            <!-- HRV -->
+            <div class="vital-tile hrv-tile">
+              <div class="vital-top">
+                <span class="vital-label">Heart Rate Variability</span>
+                <span class="vital-norm">Autonomic Tone</span>
+              </div>
+              <div class="vital-num-row">
+                <div><span class="vital-val hrv-val" id="hrvVal">65</span><span class="vital-unit">ms</span></div>
+                <span style="font-size:0.7rem; color:#34d399; font-weight:600;">Balanced</span>
+              </div>
+              <input type="range" id="hrv" min="5" max="180" step="1" value="65" oninput="updateVital('hrv')">
+            </div>
+
+            <!-- Controls -->
+            <div class="btn-row">
+              <button class="btn btn-primary" onclick="analyze()">Analyze &amp; Stream to VR ▶</button>
+              <button class="btn btn-secondary" onclick="resetForm()">Reset</button>
+            </div>
+
+            <!-- Safety Alert -->
+            <div id="safetyAlert" class="safety-banner"></div>
           </div>
 
-          <div>
-            <label style="font-size:0.68rem; color:var(--text-muted); font-weight:700; display:block; margin-bottom:3px; text-transform:uppercase;">
-              Track Label / Description:
-            </label>
-            <input type="text" id="memoryAudioTitle" placeholder="e.g. Family Voice / Calming Hymn"
-                   style="font-size:0.73rem; color:#fff; width:100%; padding:6px 8px; background:var(--card-bg); border:1px solid var(--card-border); border-radius:5px; outline:none;">
-          </div>
+          <!-- Right Column: AI Comfort Assessment + SHAP Attribution -->
+          <div style="display:flex; flex-direction:column; gap:16px;">
 
-          <button type="submit" id="memoryAudioSubmitBtn" class="btn" style="background:#a21caf; border-color:#c026d3; color:#fff; font-size:0.74rem; padding:8px; margin-top:2px;">
-            ♫ Upload &amp; Play Memory Audio
-          </button>
-        </form>
-
-        <!-- Active Track Box -->
-        <div id="memoryAudioActiveBox" style="display:none; margin-top:10px; padding:9px; background:rgba(162,28,175,0.12); border:1px solid rgba(192,38,211,0.3); border-radius:6px;">
-          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
-            <div style="display:flex; align-items:center; gap:6px;">
-              <span style="font-size:1.1rem;">🎧</span>
+            <!-- Comfort Classification State -->
+            <div class="status-card calm" id="statusCard">
               <div>
-                <div id="memoryTrackName" style="font-size:0.74rem; font-weight:700; color:#f0abfc;">Track Name</div>
-                <div id="memoryTrackStatus" style="font-size:0.67rem; color:#d8b4fe;">Playing across all environments</div>
+                <div class="card-head" style="margin-bottom:8px; padding-bottom:6px;">
+                  <span class="card-title">AI Comfort Assessment</span>
+                  <span class="card-tag" id="confTag">Confidence: 98.4%</span>
+                </div>
+                <div class="state-badge-row">
+                  <span class="state-badge calm" id="comfortBadge">CALM</span>
+                  <span style="font-size:0.75rem; color:var(--text-muted);" id="tierLabel">Tier 1: Relaxation</span>
+                </div>
+                <div class="confidence-meter">
+                  <div class="confidence-fill" id="confBar" style="width: 98%;"></div>
+                </div>
+              </div>
+
+              <div class="active-scene-box">
+                <div>
+                  <div class="active-scene-label">Now Active in VR Headset:</div>
+                  <div class="active-scene-name" id="activeSceneName">Tranquil Pool</div>
+                  <div id="activeAudioStatus" style="font-size:0.75rem; color:#38bdf8; margin-top:3px; display:flex; align-items:center; gap:4px; font-weight:500;">
+                    <span>🔊</span> <span id="activeAudioText">Pool water sound playing</span>
+                  </div>
+                </div>
+                <span class="headset-tag">● Live In Headset</span>
               </div>
             </div>
-            <span id="memoryTrackBadge" style="font-size:0.65rem; padding:2px 6px; border-radius:10px; background:rgba(34,197,94,0.2); color:#4ade80; border:1px solid rgba(34,197,94,0.4); font-weight:700;">ACTIVE</span>
-          </div>
 
-          <div style="display:flex; gap:6px; margin-top:6px;">
-            <button type="button" id="memoryToggleBtn" onclick="toggleMemoryAudio()" style="flex:1; font-size:0.72rem; padding:5px 8px; border-radius:4px; font-weight:600; cursor:pointer; background:#334155; color:#fff; border:1px solid #475569;">
-              ⏸ Mute Memory Audio
-            </button>
-            <button type="button" onclick="deleteMemoryAudio()" style="font-size:0.72rem; padding:5px 8px; border-radius:4px; font-weight:600; cursor:pointer; background:rgba(239,68,68,0.15); color:#f87171; border:1px solid rgba(239,68,68,0.35);" title="Delete memory audio track">
-              ✕ Delete
-            </button>
-          </div>
-        </div>
+            <!-- SHAP Feature Attribution -->
+            <div class="card">
+              <div class="card-head">
+                <span class="card-title">Explainable AI (SHAP Attribution)</span>
+                <span class="card-tag">Model Drivers</span>
+              </div>
 
-        <div id="memoryAudioFeedback" style="font-size:0.72rem; font-weight:600; display:none; padding:6px 8px; border-radius:4px; text-align:center; margin-top:6px;"></div>
-      </div>
+              <div class="shap-bars">
+                <div>
+                  <div class="shap-item-row">
+                    <span style="color:#06b6d4; font-weight:600;">SpO₂ Saturation</span>
+                    <span id="shapSpo2Val" style="font-weight:700;">28.7%</span>
+                  </div>
+                  <div class="shap-bar-bg"><div class="shap-bar-fill bar-spo2" id="shapSpo2Bar" style="width:28.7%;"></div></div>
+                </div>
 
-    </div>
+                <div>
+                  <div class="shap-item-row">
+                    <span style="color:#f43f5e; font-weight:600;">Heart Rate (Pulse)</span>
+                    <span id="shapHrVal" style="font-weight:700;">34.8%</span>
+                  </div>
+                  <div class="shap-bar-bg"><div class="shap-bar-fill bar-hr" id="shapHrBar" style="width:34.8%;"></div></div>
+                </div>
 
-    <!-- ── Right Column: AI Diagnosis + Environments ── -->
-    <div class="right-stack">
+                <div>
+                  <div class="shap-item-row">
+                    <span style="color:#10b981; font-weight:600;">Heart Rate Variability (HRV)</span>
+                    <span id="shapHrvVal" style="font-weight:700;">36.5%</span>
+                  </div>
+                  <div class="shap-bar-bg"><div class="shap-bar-fill bar-hrv" id="shapHrvBar" style="width:36.5%;"></div></div>
+                </div>
+              </div>
 
-      <!-- Diagnosis & SHAP Row -->
-      <div class="diagnosis-row">
-
-        <!-- Comfort Classification State -->
-        <div class="status-card calm" id="statusCard">
-          <div>
-            <div class="card-head" style="margin-bottom:8px; padding-bottom:6px;">
-              <span class="card-title">AI Comfort Assessment</span>
-              <span class="card-tag" id="confTag">Confidence: 98.4%</span>
-            </div>
-            <div class="state-badge-row">
-              <span class="state-badge calm" id="comfortBadge">CALM</span>
-              <span style="font-size:0.75rem; color:var(--text-muted);" id="tierLabel">Tier 1: Relaxation</span>
-            </div>
-            <div class="confidence-meter">
-              <div class="confidence-fill" id="confBar" style="width: 98%;"></div>
-            </div>
-          </div>
-
-          <div class="active-scene-box">
-            <div>
-              <div class="active-scene-label">Now Active in VR Headset:</div>
-              <div class="active-scene-name" id="activeSceneName">Tranquil Pool</div>
-              <div id="activeAudioStatus" style="font-size:0.75rem; color:#38bdf8; margin-top:3px; display:flex; align-items:center; gap:4px; font-weight:500;">
-                <span>🔊</span> <span id="activeAudioText">Pool water sound playing</span>
+              <div id="shapSummary" style="font-size:0.72rem; color:var(--text-muted); margin-top:10px; line-height:1.4;">
+                Primary physiological driver: <strong>HRV (36.5%)</strong> reflects healthy autonomic parasympathetic tone.
               </div>
             </div>
-            <span class="headset-tag">● Live In Headset</span>
+
           </div>
         </div>
+      </section>
 
-        <!-- SHAP Feature Attribution -->
+      <!-- ── Tab 2: Simulated Patient Profiles & Clinical 360° VR Therapeutic Environments ── -->
+      <section id="tab-environments" class="tab-panel">
+
+        <!-- Simulated Patient Profiles -->
         <div class="card">
           <div class="card-head">
-            <span class="card-title">Explainable AI (SHAP Attribution)</span>
-            <span class="card-tag">Model Drivers</span>
+            <span class="card-title">Simulated Patient Profiles</span>
+            <span class="card-tag">1-Click Clinical Presets</span>
           </div>
-
-          <div class="shap-bars">
-            <div>
-              <div class="shap-item-row">
-                <span style="color:#06b6d4; font-weight:600;">SpO₂ Saturation</span>
-                <span id="shapSpo2Val" style="font-weight:700;">28.7%</span>
+          <div class="scenario-grid-3col">
+            <button class="scenario-btn" onclick="loadScenario(98, 68, 75)">
+              <div class="sc-info">
+                <strong>Scenario 1: Stable &amp; Relaxed</strong>
+                <span>SpO₂ 98.0% · HR 68 bpm · HRV 75 ms</span>
               </div>
-              <div class="shap-bar-bg"><div class="shap-bar-fill bar-spo2" id="shapSpo2Bar" style="width:28.7%;"></div></div>
-            </div>
+              <span class="sc-tag sc-calm">CALM</span>
+            </button>
 
-            <div>
-              <div class="shap-item-row">
-                <span style="color:#f43f5e; font-weight:600;">Heart Rate (Pulse)</span>
-                <span id="shapHrVal" style="font-weight:700;">34.8%</span>
+            <button class="scenario-btn" onclick="loadScenario(94.5, 88, 38)">
+              <div class="sc-info">
+                <strong>Scenario 2: Mild Autonomic Fluctuation</strong>
+                <span>SpO₂ 94.5% · HR 88 bpm · HRV 38 ms</span>
               </div>
-              <div class="shap-bar-bg"><div class="shap-bar-fill bar-hr" id="shapHrBar" style="width:34.8%;"></div></div>
-            </div>
+              <span class="sc-tag sc-adjust">ADJUST</span>
+            </button>
 
-            <div>
-              <div class="shap-item-row">
-                <span style="color:#10b981; font-weight:600;">Heart Rate Variability (HRV)</span>
-                <span id="shapHrvVal" style="font-weight:700;">36.5%</span>
+            <button class="scenario-btn" onclick="loadScenario(90, 112, 19)">
+              <div class="sc-info">
+                <strong>Scenario 3: Elevated Stress / Distress</strong>
+                <span>SpO₂ 90.0% · HR 112 bpm · HRV 19 ms</span>
               </div>
-              <div class="shap-bar-bg"><div class="shap-bar-fill bar-hrv" id="shapHrvBar" style="width:36.5%;"></div></div>
-            </div>
-          </div>
-
-          <div id="shapSummary" style="font-size:0.72rem; color:var(--text-muted); margin-top:10px; line-height:1.4;">
-            Primary physiological driver: <strong>HRV (36.5%)</strong> reflects healthy autonomic parasympathetic tone.
+              <span class="sc-tag sc-support">SUPPORT</span>
+            </button>
           </div>
         </div>
 
-      </div>
+        <!-- 360° VR Therapeutic Environments -->
+        <div class="card">
+          <div class="card-head" style="margin-bottom:6px;">
+            <span class="card-title">Clinical 360° VR Therapeutic Environments</span>
+            <span class="card-tag">Dual-Screen Remote Override</span>
+          </div>
 
-      <!-- 360° VR Therapeutic Environments -->
-      <div class="card">
-        <div class="card-head" style="margin-bottom:6px;">
-          <span class="card-title">Clinical 360° VR Therapeutic Environments</span>
-          <span class="card-tag">Dual-Screen Remote Override</span>
+          <!-- Tier 1: Calm -->
+          <div class="tier-header"><span style="color:#10b981;">●</span> Tier 1: Deep Relaxation (Parasympathetic Stabilization)</div>
+          <div class="env-grid" id="envGridCalm"></div>
+
+          <!-- Tier 2: Adjust -->
+          <div class="tier-header"><span style="color:#f59e0b;">●</span> Tier 2: Sensory Recalibration (Mild Restlessness)</div>
+          <div class="env-grid" id="envGridAdjust"></div>
+
+          <!-- Tier 3: Support -->
+          <div class="tier-header"><span style="color:#8b5cf6;">●</span> Tier 3: Grounded Sanctuary (High Stress Support)</div>
+          <div class="env-grid" id="envGridSupport"></div>
         </div>
 
-        <!-- Tier 1: Calm -->
-        <div class="tier-header"><span style="color:#10b981;">●</span> Tier 1: Deep Relaxation (Parasympathetic Stabilization)</div>
-        <div class="env-grid" id="envGridCalm"></div>
+      </section>
 
-        <!-- Tier 2: Adjust -->
-        <div class="tier-header"><span style="color:#f59e0b;">●</span> Tier 2: Sensory Recalibration (Mild Restlessness)</div>
-        <div class="env-grid" id="envGridAdjust"></div>
+      <!-- ── Tab 3: Upload Custom 360° Photo & Memory Audio Therapy ── -->
+      <section id="tab-personalized" class="tab-panel">
+        <div class="panel-grid-2col">
 
-        <!-- Tier 3: Support -->
-        <div class="tier-header"><span style="color:#8b5cf6;">●</span> Tier 3: Grounded Sanctuary (High Stress Support)</div>
-        <div class="env-grid" id="envGridSupport"></div>
-      </div>
+          <!-- Custom 360° Photo Upload Card -->
+          <div class="card">
+            <div class="card-head">
+              <span class="card-title">Upload Custom 360° Photo</span>
+              <span class="card-tag">Patient Horizon</span>
+            </div>
 
-    </div>
+            <form id="uploadForm" onsubmit="handleUpload(event)" style="display:flex; flex-direction:column; gap:9px;">
+              <div>
+                <label style="font-size:0.7rem; color:var(--text-muted); font-weight:700; display:block; margin-bottom:4px; text-transform:uppercase;">
+                  360° Panorama File (.jpg, .png, .exr):
+                </label>
+                <input type="file" id="customFile" accept=".jpg,.jpeg,.png,.exr" required
+                       style="font-size:0.74rem; color:#cbd5e1; width:100%; padding:6px; background:var(--card-bg); border:1px solid var(--card-border); border-radius:5px;">
+              </div>
 
+              <div>
+                <label style="font-size:0.7rem; color:var(--text-muted); font-weight:700; display:block; margin-bottom:4px; text-transform:uppercase;">
+                  Environment Label:
+                </label>
+                <input type="text" id="customTitle" placeholder="e.g. Patient's Garden / Childhood Veranda"
+                       style="font-size:0.75rem; color:#fff; width:100%; padding:7px 9px; background:var(--card-bg); border:1px solid var(--card-border); border-radius:5px; outline:none;">
+              </div>
+
+              <div>
+                <label style="font-size:0.7rem; color:var(--text-muted); font-weight:700; display:block; margin-bottom:4px; text-transform:uppercase;">
+                  Therapeutic Comfort Tier:
+                </label>
+                <select id="customComfortClass"
+                        style="font-size:0.75rem; color:#f1f5f9; width:100%; padding:7px 9px; background:var(--card-bg); border:1px solid var(--card-border); border-radius:5px; outline:none;">
+                  <option value="calm">🟢 Tier 1: Calm / Relaxation</option>
+                  <option value="adjust">🟡 Tier 2: Adjust / Recalibration</option>
+                  <option value="support">🟣 Tier 3: Support / Grounded Refuge</option>
+                </select>
+              </div>
+
+              <button type="submit" id="uploadSubmitBtn" class="btn btn-primary" style="margin-top:4px;">
+                Upload &amp; Stream to VR Headset ▶
+              </button>
+              <div id="uploadFeedback" style="font-size:0.72rem; font-weight:600; display:none; padding:7px 9px; border-radius:4px; text-align:center;"></div>
+            </form>
+          </div>
+
+          <!-- Memory Audio Therapy Card -->
+          <div class="card" id="memoryAudioCard">
+            <div class="card-head">
+              <span class="card-title">Memory Audio Therapy</span>
+              <span class="card-tag" style="background:rgba(217,70,239,0.15); color:#e879f9; border-color:rgba(217,70,239,0.3);">Reminiscence Audio</span>
+            </div>
+            <div style="font-size:0.71rem; color:var(--text-muted); line-height:1.35; margin-bottom:8px;">
+              Upload a patient's personal voice recording, prayer, or calming music. When enabled, it plays with every scenario regardless of environment.
+            </div>
+
+            <!-- Upload Form -->
+            <form id="memoryAudioForm" onsubmit="handleMemoryAudioUpload(event)" style="display:flex; flex-direction:column; gap:8px;">
+              <div>
+                <label style="font-size:0.68rem; color:var(--text-muted); font-weight:700; display:block; margin-bottom:3px; text-transform:uppercase;">
+                  Audio File (.mp3, .wav, .m4a):
+                </label>
+                <input type="file" id="memoryAudioFile" accept=".mp3,.wav,.ogg,.m4a" required
+                       style="font-size:0.73rem; color:#cbd5e1; width:100%; padding:5px; background:var(--card-bg); border:1px solid var(--card-border); border-radius:5px;">
+              </div>
+
+              <div>
+                <label style="font-size:0.68rem; color:var(--text-muted); font-weight:700; display:block; margin-bottom:3px; text-transform:uppercase;">
+                  Track Label / Description:
+                </label>
+                <input type="text" id="memoryAudioTitle" placeholder="e.g. Family Voice / Calming Hymn"
+                       style="font-size:0.73rem; color:#fff; width:100%; padding:6px 8px; background:var(--card-bg); border:1px solid var(--card-border); border-radius:5px; outline:none;">
+              </div>
+
+              <button type="submit" id="memoryAudioSubmitBtn" class="btn" style="background:#a21caf; border-color:#c026d3; color:#fff; font-size:0.74rem; padding:8px; margin-top:2px;">
+                ♫ Upload &amp; Play Memory Audio
+              </button>
+            </form>
+
+            <!-- Active Track Box -->
+            <div id="memoryAudioActiveBox" style="display:none; margin-top:10px; padding:9px; background:rgba(162,28,175,0.12); border:1px solid rgba(192,38,211,0.3); border-radius:6px;">
+              <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
+                <div style="display:flex; align-items:center; gap:6px;">
+                  <span style="font-size:1.1rem;">🎧</span>
+                  <div>
+                    <div id="memoryTrackName" style="font-size:0.74rem; font-weight:700; color:#f0abfc;">Track Name</div>
+                    <div id="memoryTrackStatus" style="font-size:0.67rem; color:#d8b4fe;">Playing across all environments</div>
+                  </div>
+                </div>
+                <span id="memoryTrackBadge" style="font-size:0.65rem; padding:2px 6px; border-radius:10px; background:rgba(34,197,94,0.2); color:#4ade80; border:1px solid rgba(34,197,94,0.4); font-weight:700;">ACTIVE</span>
+              </div>
+
+              <div style="display:flex; gap:6px; margin-top:6px;">
+                <button type="button" id="memoryToggleBtn" onclick="toggleMemoryAudio()" style="flex:1; font-size:0.72rem; padding:5px 8px; border-radius:4px; font-weight:600; cursor:pointer; background:#334155; color:#fff; border:1px solid #475569;">
+                  ⏸ Mute Memory Audio
+                </button>
+                <button type="button" onclick="deleteMemoryAudio()" style="font-size:0.72rem; padding:5px 8px; border-radius:4px; font-weight:600; cursor:pointer; background:rgba(239,68,68,0.15); color:#f87171; border:1px solid rgba(239,68,68,0.35);" title="Delete memory audio track">
+                  ✕ Delete
+                </button>
+              </div>
+            </div>
+
+            <div id="memoryAudioFeedback" style="font-size:0.72rem; font-weight:600; display:none; padding:6px 8px; border-radius:4px; text-align:center; margin-top:6px;"></div>
+          </div>
+
+        </div>
+      </section>
+
+      <!-- ── Tab 4: Clinical Telemetry Session Log ── -->
+      <section id="tab-audit" class="tab-panel">
+        <div class="log-card">
+          <div class="card-head" style="margin-bottom:8px; padding-bottom:6px;">
+            <span class="card-title">Clinical Telemetry Session Log</span>
+            <span class="card-tag">Real-Time Audit Trail</span>
+          </div>
+          <table class="log-table">
+            <thead>
+              <tr>
+                <th>Time</th>
+                <th>SpO₂</th>
+                <th>Pulse (HR)</th>
+                <th>HRV</th>
+                <th>Classification</th>
+                <th>Therapeutic Environment</th>
+                <th>Confidence</th>
+                <th>Primary SHAP Driver</th>
+              </tr>
+            </thead>
+            <tbody id="logTbody">
+              <tr>
+                <td colspan="8" style="text-align:center; color:var(--text-dim); padding:14px;">No session events recorded yet. Click "Analyze &amp; Stream to VR" to record.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+    </main>
   </div>
-
-  <!-- ── Telemetry Session Audit Log ── -->
-  <div class="log-card">
-    <div class="card-head" style="margin-bottom:8px; padding-bottom:6px;">
-      <span class="card-title">Clinical Telemetry Session Log</span>
-      <span class="card-tag">Real-Time Audit Trail</span>
-    </div>
-    <table class="log-table">
-      <thead>
-        <tr>
-          <th>Time</th>
-          <th>SpO₂</th>
-          <th>Pulse (HR)</th>
-          <th>HRV</th>
-          <th>Classification</th>
-          <th>Therapeutic Environment</th>
-          <th>Confidence</th>
-          <th>Primary SHAP Driver</th>
-        </tr>
-      </thead>
-      <tbody id="logTbody">
-        <tr>
-          <td colspan="8" style="text-align:center; color:var(--text-dim); padding:14px;">No session events recorded yet. Click "Analyze &amp; Stream to VR" to record.</td>
-        </tr>
-      </tbody>
-    </table>
-  </div>
-
 </div>
 
 <script>
+// ── Tab Navigation ────────────────────────────────────────────────────
+const tabTitles = {
+  'tab-telemetry': 'Patient Biofeedback & AI Assessment',
+  'tab-environments': 'Simulated Patient Scenarios & 360° VR Environments',
+  'tab-personalized': 'Personalized Interventions — Patient Horizon & Memory Audio',
+  'tab-audit': 'Clinical Telemetry Session Log & Audit Trail'
+};
+
+function switchTab(tabId, btnEl) {
+  document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.nav-tab').forEach(b => b.classList.remove('active'));
+
+  const target = document.getElementById(tabId);
+  if (target) target.classList.add('active');
+  if (btnEl) btnEl.classList.add('active');
+
+  const titleEl = document.getElementById('headerTabTitle');
+  if (titleEl && tabTitles[tabId]) {
+    titleEl.textContent = tabTitles[tabId];
+  }
+}
+
 // ── State ─────────────────────────────────────────────────────────────
 let allEnvironments = {};
 let activeSceneName = "Pool";
@@ -1801,6 +2019,8 @@ async function streamEnvironment(sceneName, comfortClass, sceneFile, displayName
 function applyActiveEnvironment(sceneName, comfortClass, displayName, confidence) {
   activeSceneName = sceneName;
   document.getElementById('activeSceneName').textContent = displayName || sceneName;
+  const headerScene = document.getElementById('headerActiveScene');
+  if (headerScene) headerScene.textContent = displayName || sceneName;
 
   // Update Ambient Sound Indicator
   const audioStatusEl = document.getElementById('activeAudioStatus');
