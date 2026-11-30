@@ -192,6 +192,9 @@ def test_upload_panorama_success():
     assert sync_data["comfort_class"] == "calm"
     assert sync_data["display_name"] == "Patient Childhood Garden"
 
+    # Clean up uploaded test panorama
+    client.delete(f"/custom-panorama/{res_data['file']}")
+
 def test_upload_panorama_invalid_format():
     """Verify uploading non-image format is rejected."""
     dummy_text = b"this is not an image"

@@ -14,7 +14,7 @@ VitaVerse has evolved from its initial Phase 1 prototype into a production-grade
 
 | # | System Component | Phase 1 (Initial) | Phase 2 (Current Production State) | Status |
 |---|---|---|---|:---:|
-| 1 | **Architecture** | Single-screen VR with in-headset HUD overlay | **Dual-Screen Architecture**: Clinician console on browser, zero HUD clutter in VR headset for pure 360° immersion | ✅ Done |
+| 1 | **Architecture** | Single-screen VR with in-headset HUD overlay | **Dual-Screen Architecture**: Modern React Clinician Console on browser, zero HUD clutter in VR headset for pure 360° immersion | ✅ Done |
 | 2 | **VR Environments** | 3 basic panoramas (Pool, Beach, Home) | **7 Curated 360° Environments** (Pool, Blue Lagoon, Beach Sunrise, Night Sky, Sunset Fire, Kerala Home, Misty Pines) | ✅ Done |
 | 3 | **ML Inference** | Local static predictions | **Real-time FastAPI Microservice** (`/predict`, `/active-environment`, `/health`) with physiological bounds checking | ✅ Done |
 | 4 | **Explainable AI** | Black-box classification output | **SHAP (SHapley Additive exPlanations)** TreeExplainer feature attributions for SpO₂, Heart Rate, and HRV | ✅ Done |
@@ -22,7 +22,7 @@ VitaVerse has evolved from its initial Phase 1 prototype into a production-grade
 | 6 | **Memory Audio Therapy** | None | **Personal Reminiscence Audio**: Clinician/family uploads MP3 voice notes/prayers that play persistently across all scenarios | ✅ Done |
 | 7 | **Custom 360° Uploads** | Static assets only | **Live Equirectangular Photo Upload & Mirroring**: Direct streaming to Unity with safety-guarded custom deletion | ✅ Done |
 | 8 | **Testing & CI** | 9 basic tests | **24 Comprehensive Automated Tests** covering API, ML inference, SHAP, file uploads, delete safety, and memory audio | ✅ Done |
-| 9 | **Automated Launchers** | Manual CLI commands | **One-click `.bat` scripts** for dataset generation/training (`train_model.bat`), server (`run_backend.bat`), and tests (`run_tests.bat`) | ✅ Done |
+| 9 | **Automated Launchers** | Manual CLI commands | **Unified One-Click Launcher (`run.bat`)**: Single-command startup that verifies dependencies, ensures trained model, builds React, and serves on port 8000 | ✅ Done |
 
 ---
 
@@ -98,6 +98,8 @@ flowchart LR
 
 ### Diagram 2: Clinician Console UI Blueprint Architecture
 *Architectural wireframe blueprint detailing component placements, telemetry sliders, preset buttons, uploader forms, and real-time audio controls on the dual-screen console:*
+
+![VitaVerse Clinician Console Interface](docs/images/VitaVerse_React_Console.png)
 
 ![VitaVerse Clinician Console UI Blueprint](docs/images/VitaVerse_UI_Blueprint.png)
 
@@ -240,7 +242,7 @@ VitaVerse/                               ← Repository Root
 ├── .gitignore                           ← Complete Git exclusions (caches, build, user uploads)
 ├── README.md                            ← Single Master Documentation (This file)
 ├── requirements.txt                     ← Python root dependencies
-├── run_backend.bat                      ← One-click batch file to launch FastAPI on port 8000
+├── run.bat                              ← Unified launcher: builds React & serves FastAPI on port 8000
 ├── run_tests.bat                        ← One-click batch file to run the 24 automated tests
 ├── train_model.bat                      ← One-click batch file to generate dataset & train model
 │
@@ -253,7 +255,7 @@ VitaVerse/                               ← Repository Root
 │
 ├── backend/                             ← FastAPI Application Microservice
 │   ├── __init__.py
-│   ├── main.py                          ← Complete backend: REST API, SHAP engine, web console
+│   ├── main.py                          ← Complete backend: REST API, SHAP engine, serves React app
 │   ├── requirements.txt                 ← Backend-specific dependency specs
 │   └── static/                          ← Static web server assets
 │       └── uploads/                     ← Storage for uploaded custom 360° photos & memory audio
@@ -266,7 +268,28 @@ VitaVerse/                               ← Repository Root
 │   └── images/
 │       ├── VitaVerse_Architecture_Workflow.png ← End-to-end clinical workflow diagram
 │       ├── VitaVerse_Audio_Logic.png           ← Audio priority & state transitions
-│       └── VitaVerse_UI_Blueprint.png          ← Clinician console UI blueprint
+│       ├── VitaVerse_UI_Blueprint.png          ← Clinician console UI blueprint
+│       └── VitaVerse_React_Console.png         ← Production React clinician console interface
+│
+├── frontend/                            ← Modern React Clinician Console (Vite + Tailwind/Custom CSS)
+│   ├── index.html                       ← Single-page application entry point
+│   ├── package.json                     ← Frontend dependencies (React, Lucide icons, etc.)
+│   ├── vite.config.js                   ← Vite configuration & FastAPI proxy
+│   ├── dist/                            ← Compiled production bundle served directly by FastAPI
+│   └── src/                             ← React component architecture
+│       ├── App.jsx                      ← Root console container & state manager
+│       ├── index.css                    ← Edge-to-edge dashboard styling & medical visualizer CSS
+│       ├── main.jsx                     ← React DOM renderer
+│       └── components/                  ← Modular clinician console widgets
+│           ├── Header.jsx               ← Top hospital navigation, status pill & VR sync indicator
+│           ├── Sidebar.jsx              ← 4-tab clinical navigation bar
+│           ├── TelemetryCard.jsx        ← SpO₂, Heart Rate, and HRV sliders with live SVG visualizers
+│           ├── ProfilesCard.jsx         ← Preset patient biofeedback scenario triggers
+│           ├── ComfortAssessmentCard.jsx← Live AI tier classification & active scene indicator
+│           ├── ShapExplainabilityCard.jsx← Real-time SHAP feature attribution bar charts
+│           ├── ScenariosGrid.jsx        ← 7 curated 360° therapeutic scenes remote override
+│           ├── PersonalizedTherapyCard.jsx← Custom 360° photo uploader & Memory Audio player
+│           └── SessionAuditLog.jsx      ← Clinical telemetry audit trail table with calendar date
 │
 ├── ml/                                  ← Machine Learning & Explainable AI pipeline
 │   ├── generate_demo_data.py            ← Generates physiological dataset based on clinical bounds
@@ -368,13 +391,13 @@ tests/test_model.py::test_model_inference_predictions PASSED
 
 ---
 
-### Step 4: Launch the FastAPI Backend Server
-Launch the local backend service:
+### Step 4: Launch the VitaVerse System (Single Command)
+Launch the unified server:
 ```powershell
-.\run_backend.bat
+.\run.bat
 ```
-The server will start at:
-* **Clinician Web Console:** `http://127.0.0.1:8000/demo` (or `/console`)
+This single launcher automatically verifies Python, checks the trained ML model, compiles the React frontend if needed, and starts the FastAPI server. The system is immediately accessible at:
+* **Clinician Web Console (React):** `http://127.0.0.1:8000/demo` (or `/` or `/console`)
 * **Interactive OpenAPI Docs:** `http://127.0.0.1:8000/docs`
 * **Active Environment Sync:** `http://127.0.0.1:8000/active-environment`
 
