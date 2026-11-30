@@ -688,8 +688,11 @@ async def predict_comfort(payload: PatientInput):
         )
 
     # Append to session log
+    now = datetime.now()
     log_entry = {
-        "time":          datetime.now().strftime("%H:%M:%S"),
+        "date":          now.strftime("%Y-%m-%d"),
+        "time":          now.strftime("%H:%M:%S"),
+        "timestamp":     now.isoformat(),
         "spo2":          payload.spo2,
         "hr":            payload.hr,
         "hrv":           payload.hrv,
@@ -1846,6 +1849,7 @@ async def demo_dashboard():
           <table class="log-table">
             <thead>
               <tr>
+                <th>Date</th>
                 <th>Time</th>
                 <th>SpO₂</th>
                 <th>Pulse (HR)</th>
@@ -1858,7 +1862,7 @@ async def demo_dashboard():
             </thead>
             <tbody id="logTbody">
               <tr>
-                <td colspan="8" style="text-align:center; color:var(--text-dim); padding:14px;">No session events recorded yet. Click "Analyze &amp; Stream to VR" to record.</td>
+                <td colspan="9" style="text-align:center; color:var(--text-dim); padding:14px;">No session events recorded yet. Click "Analyze &amp; Stream to VR" to record.</td>
               </tr>
             </tbody>
           </table>
@@ -2148,11 +2152,13 @@ async function refreshLog() {
 
     const badgeCls = { calm: 'sc-calm', adjust: 'sc-adjust', support: 'sc-support' };
 
-    [...log].reverse().slice(0, 10).forEach(entry => {
+    [...log].reverse().slice(0, 15).forEach(entry => {
       const tr = document.createElement('tr');
       const bCls = badgeCls[entry.comfort_class] || 'sc-calm';
+      const entryDate = entry.date || (entry.timestamp ? entry.timestamp.split('T')[0] : new Date().toISOString().split('T')[0]);
       tr.innerHTML = `
-        <td style="color:var(--text-muted); font-weight:600;">${entry.time}</td>
+        <td style="color:#94a3b8; font-weight:600; font-family:monospace; font-size:0.75rem;">${entryDate}</td>
+        <td style="color:#cbd5e1; font-weight:700; font-family:monospace; font-size:0.75rem;">${entry.time}</td>
         <td><strong style="color:#38bdf8;">${entry.spo2}%</strong></td>
         <td><strong style="color:#fb7185;">${entry.hr} bpm</strong></td>
         <td><strong style="color:#34d399;">${entry.hrv} ms</strong></td>
