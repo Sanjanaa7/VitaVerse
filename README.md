@@ -97,11 +97,40 @@ flowchart LR
 ---
 
 ### Diagram 2: Clinician Console UI Blueprint Architecture
-*Architectural wireframe blueprint detailing component placements, telemetry sliders, preset buttons, uploader forms, and real-time audio controls on the dual-screen console:*
+*Architectural wireframe blueprint detailing component placements, telemetry sliders, preset buttons, uploader forms, and real-time audio controls on the React-based dual-screen console:*
 
+#### System Overview — Full Console Blueprint
 ![VitaVerse Clinician Console Interface](docs/images/VitaVerse_React_Console.png)
 
 ![VitaVerse Clinician Console UI Blueprint](docs/images/VitaVerse_UI_Blueprint.png)
+
+---
+
+#### Tab 1: Telemetry & AI — Patient Biofeedback + SHAP Explainability
+*SpO₂, Heart Rate, and HRV sliders with live medical SVG visualizers (anatomical heart, O₂ orbital, ECG/PPG traces), AI Comfort tier classification, confidence meter, active VR scene indicator, and real-time SHAP feature attribution bars with clinical interpretation.*
+
+![VitaVerse Tab 1 — Telemetry & AI Blueprint](docs/images/VitaVerse_Tab1_Telemetry_AI.png)
+
+---
+
+#### Tab 2: Scenarios & VR — Patient Profiles + 360° Environment Grid
+*Three 1-click simulated patient profiles (CALM/ADJUST/SUPPORT) and the full 7-environment remote override grid grouped by therapeutic tier, with per-card stream and delete controls.*
+
+![VitaVerse Tab 2 — Scenarios & VR Blueprint](docs/images/VitaVerse_Tab2_Scenarios_VR.png)
+
+---
+
+#### Tab 3: Personalized Therapy — Custom 360° Upload + Memory Audio
+*Equirectangular patient-horizon photo uploader (label, comfort tier, stream-to-headset) and Memory Audio Therapy engine (MP3 upload, track label, play/mute/delete with audio priority rules).*
+
+![VitaVerse Tab 3 — Personalized Therapy Blueprint](docs/images/VitaVerse_Tab3_Personalized_Therapy.png)
+
+---
+
+#### Tab 4: Session Audit Log — Real-Time Clinical Telemetry Trail
+*Auto-refreshing (4s) table of the last 15 session events showing Date, Time, SpO₂, HR, HRV, AI Classification badge, Therapeutic Environment, Confidence, and Primary SHAP Driver.*
+
+![VitaVerse Tab 4 — Session Audit Log Blueprint](docs/images/VitaVerse_Tab4_Session_Audit_Log.png)
 
 <details>
 <summary>▶ Click to view interactive Mermaid blueprint</summary>
@@ -242,9 +271,8 @@ VitaVerse/                               ← Repository Root
 ├── .gitignore                           ← Complete Git exclusions (caches, build, user uploads)
 ├── README.md                            ← Single Master Documentation (This file)
 ├── requirements.txt                     ← Python root dependencies
-├── run.bat                              ← Unified launcher: builds React & serves FastAPI on port 8000
-├── run_tests.bat                        ← One-click batch file to run the 24 automated tests
-├── train_model.bat                      ← One-click batch file to generate dataset & train model
+├── run.bat                              ← Unified launcher: trains model, builds React, serves FastAPI (port 8000)
+│                                          Usage: run.bat [server|test|train|build|all]
 │
 ├── audio/                               ← Master repository for ambient soundscape audio
 │   ├── freesound_community-pool-water-27449.mp3    (Pool Water audio)
@@ -268,8 +296,12 @@ VitaVerse/                               ← Repository Root
 │   └── images/
 │       ├── VitaVerse_Architecture_Workflow.png ← End-to-end clinical workflow diagram
 │       ├── VitaVerse_Audio_Logic.png           ← Audio priority & state transitions
-│       ├── VitaVerse_UI_Blueprint.png          ← Clinician console UI blueprint
-│       └── VitaVerse_React_Console.png         ← Production React clinician console interface
+│       ├── VitaVerse_UI_Blueprint.png          ← Full console overview UI blueprint
+│       ├── VitaVerse_React_Console.png         ← Production React clinician console screenshot
+│       ├── VitaVerse_Tab1_Telemetry_AI.png     ← Tab 1 blueprint: Biofeedback & SHAP
+│       ├── VitaVerse_Tab2_Scenarios_VR.png     ← Tab 2 blueprint: Profiles & 360° Environments
+│       ├── VitaVerse_Tab3_Personalized_Therapy.png ← Tab 3 blueprint: 360° Upload & Memory Audio
+│       └── VitaVerse_Tab4_Session_Audit_Log.png    ← Tab 4 blueprint: Clinical Telemetry Audit Trail
 │
 ├── frontend/                            ← Modern React Clinician Console (Vite + Tailwind/Custom CSS)
 │   ├── index.html                       ← Single-page application entry point
@@ -360,9 +392,9 @@ pip install -r requirements.txt
 ---
 
 ### Step 2: Generate Dataset & Train ML Model
-If `ml/comfort_model.joblib` is not already present, run the training batch launcher:
+If `ml/comfort_model.joblib` is not already present, `run.bat` handles this automatically. To train manually:
 ```powershell
-.\train_model.bat
+.\run.bat train
 ```
 *(Or manually: `python ml/generate_demo_data.py` followed by `python ml/train_model.py`)*  
 Expected output:
@@ -375,9 +407,9 @@ Model saved to: ml/comfort_model.joblib
 ---
 
 ### Step 3: Verify the System with Automated Tests
-Run the automated pytest suite:
+Run the full automated pytest suite via the unified launcher:
 ```powershell
-.\run_tests.bat
+.\run.bat test
 ```
 All **24 tests** will execute and pass:
 ```
