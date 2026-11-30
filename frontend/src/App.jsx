@@ -392,8 +392,8 @@ export default function App() {
           <header className="hospital-header">
             <div className="hospital-brand">
               <div style={{ display: 'flex', flexDirection: 'column' }}>
-                <div style={{ fontSize: '0.95rem', fontWeight: 700, color: '#fff' }}>{tabTitles[activeTab]}</div>
-                <div className="brand-sub">Closed-Loop VR Palliative Care Biofeedback System</div>
+                <div className="header-tab-title">{tabTitles[activeTab]}</div>
+                <div className="header-tab-sub">Closed-Loop VR Palliative Care Biofeedback System</div>
               </div>
             </div>
             <div className="meta-pills">
@@ -424,12 +424,20 @@ export default function App() {
                 {/* SpO2 */}
                 <div className="vital-tile spo2-tile">
                   <div className="vital-top">
-                    <span className="vital-label">SpO₂ Oxygen Saturation</span>
+                    <div className="vital-label-group">
+                      <span className="vital-label">SpO₂ Oxygen Saturation</span>
+                      <span className="o2-live-icon" title="Live Oxygen Saturation">💧</span>
+                    </div>
                     <span className="vital-norm">Normal: 95 – 100%</span>
                   </div>
                   <div className="vital-num-row">
                     <div><span className="vital-val spo2-val">{spo2.toFixed(1)}</span><span className="vital-unit">%</span></div>
-                    <span style={{ fontSize: '0.7rem', color: '#38bdf8', fontWeight: 600 }}>Optimal</span>
+                    <span className={`vital-status-pill ${spo2 >= 95 ? 'pill-optimal' : spo2 >= 92 ? 'pill-caution' : 'pill-alert'}`}>
+                      {spo2 >= 95 ? '● Optimal Saturation' : spo2 >= 92 ? '⚠ Mild Hypoxia' : '🚨 Severe Hypoxia'}
+                    </span>
+                  </div>
+                  <div className="vital-meter-track">
+                    <div className="vital-meter-fill spo2-fill" style={{ width: `${Math.max(0, Math.min(100, (spo2 - 70) * (100 / 30)))}%` }}></div>
                   </div>
                   <input type="range" min="70" max="100" step="0.5" value={spo2} onChange={(e) => setSpo2(parseFloat(e.target.value))} />
                 </div>
@@ -437,12 +445,20 @@ export default function App() {
                 {/* Heart Rate */}
                 <div className="vital-tile hr-tile">
                   <div className="vital-top">
-                    <span className="vital-label">Heart Rate (Pulse)</span>
+                    <div className="vital-label-group">
+                      <span className="vital-label">Heart Rate (Pulse)</span>
+                      <span className="heart-beat-icon" style={{ '--pulse-speed': `${(60 / Math.max(30, hr)).toFixed(2)}s` }} title="Live Heartbeat Pulse">❤️</span>
+                    </div>
                     <span className="vital-norm">Resting: 60 – 100 bpm</span>
                   </div>
                   <div className="vital-num-row">
                     <div><span className="vital-val hr-val">{Math.round(hr)}</span><span className="vital-unit">bpm</span></div>
-                    <span style={{ fontSize: '0.7rem', color: '#fb7185', fontWeight: 600 }}>Sinus Rhythm</span>
+                    <span className={`vital-status-pill ${hr >= 60 && hr <= 100 ? 'pill-optimal' : hr > 100 ? 'pill-alert' : 'pill-caution'}`}>
+                      {hr >= 60 && hr <= 100 ? '● Normal Sinus' : hr > 100 ? '▲ Tachycardia' : '▼ Bradycardia'}
+                    </span>
+                  </div>
+                  <div className="vital-meter-track">
+                    <div className="vital-meter-fill hr-fill" style={{ width: `${Math.max(0, Math.min(100, (hr / 180) * 100))}%` }}></div>
                   </div>
                   <input type="range" min="40" max="180" step="1" value={hr} onChange={(e) => setHr(parseFloat(e.target.value))} />
                 </div>
@@ -450,12 +466,20 @@ export default function App() {
                 {/* HRV */}
                 <div className="vital-tile hrv-tile">
                   <div className="vital-top">
-                    <span className="vital-label">Heart Rate Variability</span>
+                    <div className="vital-label-group">
+                      <span className="vital-label">Heart Rate Variability</span>
+                      <span className="hrv-live-icon" title="Autonomic Tone Rhythm">⚡</span>
+                    </div>
                     <span className="vital-norm">Autonomic Tone</span>
                   </div>
                   <div className="vital-num-row">
                     <div><span className="vital-val hrv-val">{Math.round(hrv)}</span><span className="vital-unit">ms</span></div>
-                    <span style={{ fontSize: '0.7rem', color: '#34d399', fontWeight: 600 }}>Balanced</span>
+                    <span className={`vital-status-pill ${hrv >= 50 ? 'pill-optimal' : hrv >= 30 ? 'pill-caution' : 'pill-alert'}`}>
+                      {hrv >= 50 ? '● High Vagal Tone' : hrv >= 30 ? '● Moderate' : '▼ Autonomic Stress'}
+                    </span>
+                  </div>
+                  <div className="vital-meter-track">
+                    <div className="vital-meter-fill hrv-fill" style={{ width: `${Math.max(0, Math.min(100, (hrv / 180) * 100))}%` }}></div>
                   </div>
                   <input type="range" min="5" max="180" step="1" value={hrv} onChange={(e) => setHrv(parseFloat(e.target.value))} />
                 </div>
