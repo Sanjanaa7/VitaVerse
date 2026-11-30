@@ -10,7 +10,7 @@
 
 ## 1. Project Phase & Deliverables (What Was Done)
 
-VitaVerse has evolved from its initial Phase 1 prototype into a production-grade, hospital-ready **Phase 2 Dual-Screen Clinician Console & 360° VR Therapeutic System**.
+VitaVerse has evolved from its initial Phase 1 prototype into a production-grade **Phase 2 Dual-Screen Clinician Console & 360° VR Therapeutic System**.
 
 | # | System Component | Phase 1 (Initial) | Phase 2 (Current Production State) | Status |
 |---|---|---|---|:---:|
@@ -26,7 +26,65 @@ VitaVerse has evolved from its initial Phase 1 prototype into a production-grade
 
 ---
 
-## 2. Architecture Diagrams
+## 2. Tech Stack
+
+### Frontend — Clinician Console
+| Layer | Technology | Version | Purpose |
+|---|---|---|:---:|
+| **UI Framework** | React | 18.3+ | Single-page clinician dashboard with reactive state management |
+| **Build Tool** | Vite | 5.4+ | Lightning-fast HMR dev server and production bundler |
+| **Styling** | Custom CSS (CSS Variables) | — | Edge-to-edge dark medical dashboard; CSS animations for ECG/PPG traces |
+| **Vector Icons** | Lucide React | 1.16+ | Sidebar navigation SVG icons |
+| **Medical Visualizers** | Inline SVG (custom) | — | Anatomical heart pulse, ECG P-Q-R-S-T waveform, SpO₂ PPG trace, HRV autonomic curve |
+| **API Communication** | Fetch API (browser-native) | — | JSON REST calls to FastAPI backend (`/predict`, `/active-environment`, `/environments`) |
+
+### Backend — FastAPI Microservice
+| Layer | Technology | Version | Purpose |
+|---|---|---|:---:|
+| **Web Framework** | FastAPI | 0.110+ | Async REST API, automatic OpenAPI docs, Pydantic validation |
+| **ASGI Server** | Uvicorn | 0.28+ | High-performance ASGI server with hot-reload (`--reload`) |
+| **Data Validation** | Pydantic v2 | 2.6+ | Physiological bounds checking (SpO₂: 70–100%, HR: 30–220, HRV: 1–250) |
+| **Static Files** | FastAPI `StaticFiles` | — | Serves compiled React `frontend/dist/` bundle at `/demo`, `/console`, and `/` |
+| **File Uploads** | `python-multipart` | — | Handles 360° panorama and memory audio MP3 multipart form uploads |
+
+### Machine Learning & Explainability
+| Layer | Technology | Version | Purpose |
+|---|---|---|:---:|
+| **ML Framework** | scikit-learn | 1.4+ | `RandomForestClassifier` (100 trees, stratified 80/20 split, 97.29% accuracy) |
+| **Explainability** | SHAP | 0.45+ | `TreeExplainer` — real-time Shapley additive feature attribution (SpO₂, HR, HRV %) |
+| **Model Serialization** | joblib | — | Saves/loads `ml/comfort_model.joblib` for fast inference |
+| **Data Generation** | NumPy / pandas | — | Generates 2,400 balanced synthetic physiological records per clinical literature bounds |
+
+### VR Runtime — Unity
+| Layer | Technology | Version | Purpose |
+|---|---|---|:---:|
+| **Game Engine** | Unity | 6000.6.6f1 / 2022.3 LTS | 360° panoramic skybox rendering and VR headset output |
+| **VR SDK** | Unity XR / SteamVR | — | Meta Quest 3 / SteamVR compatible 360° immersive environments |
+| **HTTP Polling** | `UnityWebRequest` (C#) | — | Polls `/active-environment` every 1.2s for closed-loop scene sync |
+| **Audio Engine** | Unity AudioSource (C#) | — | 2D looped ambient soundscapes + Memory Audio therapy override |
+| **Skybox Shader** | Unity Built-in Skybox | — | 7 equirectangular HDR/EXR/JPG panoramas mapped to procedural skybox material |
+| **Scripting** | C# (.NET) | — | `SceneEnvironmentManager`, `EnvironmentAudioManager`, `VRCameraController` |
+
+### Testing & DevOps
+| Layer | Technology | Version | Purpose |
+|---|---|---|:---:|
+| **Testing** | pytest | 9.x | 24 automated unit + integration tests (API, ML, uploads, delete safety, memory audio) |
+| **API Test Client** | FastAPI `TestClient` (httpx) | — | In-process ASGI testing without a live server |
+| **Launcher** | Windows Batch (`run.bat`) | — | Unified launcher: trains model → runs tests → builds React → starts Uvicorn |
+| **Version Control** | Git | — | Full project history on `main` branch |
+
+### Runtime Environment
+| Requirement | Specification |
+|---|---|
+| **Operating System** | Windows 10 / 11 (64-bit) |
+| **Python** | 3.10, 3.11, or 3.12 |
+| **Node.js** | 18+ (for `npm run build` via Vite) |
+| **Browser** | Chrome / Edge / Firefox (Clinician Console) |
+| **VR Headset** | Meta Quest 3, SteamVR-compatible, or Unity Game Window |
+
+---
+
+## 3. Architecture Diagrams
 
 ### Diagram 1: System Workflow & Closed-Loop Biofeedback
 *Shows the end-to-end communication from patient physiological sensors to ML classification, SHAP attribution, FastAPI sync, clinician override, and Unity 360° VR immersion:*
@@ -100,8 +158,6 @@ flowchart LR
 *Architectural wireframe blueprint detailing component placements, telemetry sliders, preset buttons, uploader forms, and real-time audio controls on the React-based dual-screen console:*
 
 #### System Overview — Full Console Blueprint
-![VitaVerse Clinician Console Interface](docs/images/VitaVerse_React_Console.png)
-
 ![VitaVerse Clinician Console UI Blueprint](docs/images/VitaVerse_UI_Blueprint.png)
 
 ---
@@ -180,7 +236,7 @@ flowchart TB
 
 ---
 
-## 3. How It Works (Clinical Logic & Data Flow)
+## 4. How It Works (Clinical Logic & Data Flow)
 
 VitaVerse provides evidence-based distraction and psychological comfort for palliative care patients through a closed-loop biofeedback cycle:
 
@@ -203,7 +259,7 @@ VitaVerse provides evidence-based distraction and psychological comfort for pall
 
 ---
 
-## 4. Classification of Classes & Data
+## 5. Classification of Classes & Data
 
 ### Data Origin & Synthetic Physiological Modeling
 Because real-time patient physiological data from palliative wards is subject to strict privacy (HIPAA) constraints, VitaVerse employs a synthetic dataset generated via `ml/generate_demo_data.py` (2,400 records; 800 balanced records per class). The generation parameters are derived from clinical literature on autonomic nervous system indicators in palliative care:
@@ -226,7 +282,7 @@ $$\text{SpO}_2 \sim \mathcal{N}(\mu, \sigma^2), \quad \text{HR} \sim \mathcal{N}
 
 ---
 
-## 5. Audio Engine, Panoramas & Mapping Matrix
+## 6. Audio Engine, Panoramas & Mapping Matrix
 
 ### 360° Panorama Environments
 
@@ -264,7 +320,7 @@ $$\text{SpO}_2 \sim \mathcal{N}(\mu, \sigma^2), \quad \text{HR} \sim \mathcal{N}
 
 ---
 
-## 6. Project Folder Structure & File Details
+## 7. Project Folder Structure & File Details
 
 ```
 VitaVerse/                               ← Repository Root
@@ -297,31 +353,20 @@ VitaVerse/                               ← Repository Root
 │       ├── VitaVerse_Architecture_Workflow.png ← End-to-end clinical workflow diagram
 │       ├── VitaVerse_Audio_Logic.png           ← Audio priority & state transitions
 │       ├── VitaVerse_UI_Blueprint.png          ← Full console overview UI blueprint
-│       ├── VitaVerse_React_Console.png         ← Production React clinician console screenshot
 │       ├── VitaVerse_Tab1_Telemetry_AI.png     ← Tab 1 blueprint: Biofeedback & SHAP
 │       ├── VitaVerse_Tab2_Scenarios_VR.png     ← Tab 2 blueprint: Profiles & 360° Environments
 │       ├── VitaVerse_Tab3_Personalized_Therapy.png ← Tab 3 blueprint: 360° Upload & Memory Audio
 │       └── VitaVerse_Tab4_Session_Audit_Log.png    ← Tab 4 blueprint: Clinical Telemetry Audit Trail
 │
-├── frontend/                            ← Modern React Clinician Console (Vite + Tailwind/Custom CSS)
+├── frontend/                            ← Modern React Clinician Console (Vite + Custom CSS)
 │   ├── index.html                       ← Single-page application entry point
-│   ├── package.json                     ← Frontend dependencies (React, Lucide icons, etc.)
+│   ├── package.json                     ← Frontend dependencies (React 18, Lucide icons, Vite)
 │   ├── vite.config.js                   ← Vite configuration & FastAPI proxy
 │   ├── dist/                            ← Compiled production bundle served directly by FastAPI
-│   └── src/                             ← React component architecture
-│       ├── App.jsx                      ← Root console container & state manager
-│       ├── index.css                    ← Edge-to-edge dashboard styling & medical visualizer CSS
-│       ├── main.jsx                     ← React DOM renderer
-│       └── components/                  ← Modular clinician console widgets
-│           ├── Header.jsx               ← Top hospital navigation, status pill & VR sync indicator
-│           ├── Sidebar.jsx              ← 4-tab clinical navigation bar
-│           ├── TelemetryCard.jsx        ← SpO₂, Heart Rate, and HRV sliders with live SVG visualizers
-│           ├── ProfilesCard.jsx         ← Preset patient biofeedback scenario triggers
-│           ├── ComfortAssessmentCard.jsx← Live AI tier classification & active scene indicator
-│           ├── ShapExplainabilityCard.jsx← Real-time SHAP feature attribution bar charts
-│           ├── ScenariosGrid.jsx        ← 7 curated 360° therapeutic scenes remote override
-│           ├── PersonalizedTherapyCard.jsx← Custom 360° photo uploader & Memory Audio player
-│           └── SessionAuditLog.jsx      ← Clinical telemetry audit trail table with calendar date
+│   └── src/                             ← React application source
+│       ├── App.jsx                      ← Console root, 4-tab layout, medical SVGs, SHAP & VR sync
+│       ├── index.css                    ← Edge-to-edge dashboard styling & medical visualizer animations
+│       └── main.jsx                     ← React DOM entry point
 │
 ├── ml/                                  ← Machine Learning & Explainable AI pipeline
 │   ├── generate_demo_data.py            ← Generates physiological dataset based on clinical bounds
@@ -373,7 +418,7 @@ VitaVerse/                               ← Repository Root
 
 ---
 
-## 7. How to Install and Run from Scratch
+## 8. How to Install and Run from Scratch
 
 ### Prerequisites
 * **Operating System:** Windows 10 / 11 (64-bit)
@@ -469,5 +514,5 @@ This single launcher automatically verifies Python, checks the trained ML model,
 
 ---
 
-## 8. Clinical Disclaimer & Research Context
+## 9. Clinical Disclaimer & Research Context
 > **Medical Disclaimer:** VitaVerse is an experimental AI and VR system designed for palliative care comfort, psychological distraction, and symptom relief. It is intended to augment, not replace, clinical judgment, standard medical monitoring, or licensed hospice interventions.
