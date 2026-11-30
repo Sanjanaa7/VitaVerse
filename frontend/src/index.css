@@ -464,44 +464,87 @@ html, body {
   margin-left: 5px;
 }
 
-/* ── Live Physiological Visualizers ── */
-@keyframes heartPulse {
-  0% { transform: scale(1); filter: drop-shadow(0 0 2px rgba(244, 63, 94, 0.4)); }
-  14% { transform: scale(1.32); filter: drop-shadow(0 0 10px rgba(244, 63, 94, 0.9)); }
-  28% { transform: scale(1); filter: drop-shadow(0 0 3px rgba(244, 63, 94, 0.5)); }
-  42% { transform: scale(1.24); filter: drop-shadow(0 0 8px rgba(244, 63, 94, 0.8)); }
-  70% { transform: scale(1); filter: drop-shadow(0 0 2px rgba(244, 63, 94, 0.4)); }
-  100% { transform: scale(1); filter: drop-shadow(0 0 2px rgba(244, 63, 94, 0.4)); }
-}
-
-.heart-beat-icon {
+/* ── Realistic Medical Vector Visualizers ── */
+.medical-icon-wrapper {
   display: inline-flex;
   align-items: center;
-  justify-content: center;
-  font-size: 1.15rem;
-  animation: heartPulse var(--pulse-speed, 0.83s) infinite cubic-bezier(0.215, 0.61, 0.355, 1);
+  gap: 10px;
+  background: rgba(15, 23, 42, 0.6);
+  padding: 4px 10px 4px 8px;
+  border-radius: 8px;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+@keyframes anatomicalHeartPulse {
+  0% { transform: scale(1); filter: drop-shadow(0 0 3px rgba(244, 63, 94, 0.4)); }
+  14% { transform: scale(1.22); filter: drop-shadow(0 0 12px rgba(244, 63, 94, 0.95)); }
+  28% { transform: scale(1); filter: drop-shadow(0 0 4px rgba(244, 63, 94, 0.5)); }
+  42% { transform: scale(1.15); filter: drop-shadow(0 0 9px rgba(244, 63, 94, 0.8)); }
+  70% { transform: scale(1); filter: drop-shadow(0 0 3px rgba(244, 63, 94, 0.4)); }
+  100% { transform: scale(1); filter: drop-shadow(0 0 3px rgba(244, 63, 94, 0.4)); }
+}
+
+.clinical-heart-svg {
+  animation: anatomicalHeartPulse var(--pulse-speed, 0.83s) infinite cubic-bezier(0.215, 0.61, 0.355, 1);
   transform-origin: center;
+  display: block;
 }
 
-@keyframes o2Glow {
-  0%, 100% { opacity: 0.75; transform: scale(1); filter: drop-shadow(0 0 3px #06b6d4); }
-  50% { opacity: 1; transform: scale(1.2); filter: drop-shadow(0 0 12px #06b6d4); }
+@keyframes o2MoleculeGlow {
+  0%, 100% { filter: drop-shadow(0 0 3px #06b6d4); transform: scale(1); }
+  50% { filter: drop-shadow(0 0 12px #38bdf8); transform: scale(1.08); }
 }
 
-.o2-live-icon {
-  display: inline-flex;
+.clinical-o2-svg {
+  animation: o2MoleculeGlow 2.5s infinite ease-in-out;
+  transform-origin: center;
+  display: block;
+}
+
+@keyframes hrvResonance {
+  0%, 100% { opacity: 0.85; filter: drop-shadow(0 0 3px #10b981); }
+  50% { opacity: 1; filter: drop-shadow(0 0 10px #34d399); }
+}
+
+.clinical-hrv-svg {
+  animation: hrvResonance 2s infinite ease-in-out;
+  display: block;
+}
+
+@keyframes waveSweep {
+  0% { stroke-dashoffset: 128; opacity: 0.4; }
+  50% { opacity: 1; }
+  100% { stroke-dashoffset: 0; opacity: 0.4; }
+}
+
+.ecg-trace-svg path {
+  stroke-dasharray: 128;
+  animation: waveSweep var(--pulse-speed, 0.83s) linear infinite;
+}
+
+.ppg-trace-svg path {
+  stroke-dasharray: 128;
+  animation: waveSweep 2.2s linear infinite;
+}
+
+.hrv-trace-svg path {
+  stroke-dasharray: 128;
+  animation: waveSweep 2.5s ease-in-out infinite;
+}
+
+.nav-svg-icon {
+  width: 20px;
+  height: 20px;
+  display: flex;
   align-items: center;
   justify-content: center;
-  font-size: 1.1rem;
-  animation: o2Glow 2.2s infinite ease-in-out;
+  color: var(--text-muted);
+  transition: color 0.18s ease;
 }
 
-.hrv-live-icon {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 1.1rem;
-  color: #10b981;
+.nav-tab.active .nav-svg-icon {
+  color: #38bdf8;
+  filter: drop-shadow(0 0 8px rgba(56, 189, 248, 0.6));
 }
 
 .vital-status-pill {
