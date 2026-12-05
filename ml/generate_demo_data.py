@@ -107,7 +107,7 @@ def main():
     args = parser.parse_args()
 
     base_dir = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-    output_path = args.output or os.path.join(base_dir, "data", "synthetic_demo_data.csv")
+    output_path = args.output or os.path.join(base_dir, "ml", "data", "synthetic_demo_data.csv")
 
     os.makedirs(os.path.dirname(output_path), exist_ok=True)
     df = generate_synthetic_patient_data(n_samples=args.samples, random_state=args.seed)

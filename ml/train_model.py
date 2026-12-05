@@ -169,7 +169,7 @@ def main():
     args = parser.parse_args()
 
     base_dir = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-    data_path = args.data or os.path.join(base_dir, "data", "synthetic_demo_data.csv")
+    data_path = args.data or os.path.join(base_dir, "ml", "data", "synthetic_demo_data.csv")
     model_output_path = args.model_out or os.path.join(base_dir, "ml", "comfort_model.joblib")
     metadata_output_path = args.meta_out or os.path.join(base_dir, "ml", "model_metadata.json")
 

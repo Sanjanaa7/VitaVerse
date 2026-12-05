@@ -79,7 +79,7 @@ echo.
 echo =========================================================================
 echo  Running 24 Automated System Tests...
 echo =========================================================================
-python -m pytest tests/ -v
+python -m pytest resources/tests/ -v
 if %ERRORLEVEL% neq 0 (
     echo [ERROR] Tests failed.
     if "%~1"=="" pause

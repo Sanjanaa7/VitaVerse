@@ -90,7 +90,7 @@ VitaVerse has evolved from its initial Phase 1 prototype into a production-grade
 ### Diagram 1: System Workflow & Closed-Loop Biofeedback
 *Shows the end-to-end communication from patient physiological sensors to ML classification, SHAP attribution, FastAPI sync, clinician override, and Unity 360° VR immersion:*
 
-![VitaVerse System Architecture & Biofeedback Workflow](docs/images/VitaVerse_Architecture_Workflow.png)
+![VitaVerse System Architecture & Biofeedback Workflow](resources/docs/images/VitaVerse_Architecture_Workflow.png)
 
 <details>
 <summary>▶ Click to view interactive Mermaid diagram</summary>
@@ -159,35 +159,35 @@ flowchart LR
 *Architectural wireframe blueprint detailing component placements, telemetry sliders, preset buttons, uploader forms, and real-time audio controls on the React-based dual-screen console:*
 
 #### System Overview — Full Console Blueprint
-![VitaVerse Clinician Console UI Blueprint](docs/images/VitaVerse_UI_Blueprint.png)
+![VitaVerse Clinician Console UI Blueprint](resources/docs/images/VitaVerse_UI_Blueprint.png)
 
 ---
 
 #### Tab 1: Telemetry & AI — Patient Biofeedback + SHAP Explainability
 *SpO₂, Heart Rate, and HRV sliders with live medical SVG visualizers (anatomical heart, O₂ orbital, ECG/PPG traces), AI Comfort tier classification, confidence meter, active VR scene indicator, and real-time SHAP feature attribution bars with clinical interpretation.*
 
-![VitaVerse Tab 1 — Telemetry & AI Blueprint](docs/images/VitaVerse_Tab1_Telemetry_AI.png)
+![VitaVerse Tab 1 — Telemetry & AI Blueprint](resources/docs/images/VitaVerse_Tab1_Telemetry_AI.png)
 
 ---
 
 #### Tab 2: Scenarios & VR — Patient Profiles + 360° Environment Grid
 *Three 1-click simulated patient profiles (CALM/ADJUST/SUPPORT) and the full 7-environment remote override grid grouped by therapeutic tier, with per-card stream and delete controls.*
 
-![VitaVerse Tab 2 — Scenarios & VR Blueprint](docs/images/VitaVerse_Tab2_Scenarios_VR.png)
+![VitaVerse Tab 2 — Scenarios & VR Blueprint](resources/docs/images/VitaVerse_Tab2_Scenarios_VR.png)
 
 ---
 
 #### Tab 3: Personalized Therapy — Custom 360° Upload + Memory Audio
 *Equirectangular patient-horizon photo uploader (label, comfort tier, stream-to-headset) and Memory Audio Therapy engine (MP3 upload, track label, play/mute/delete with audio priority rules).*
 
-![VitaVerse Tab 3 — Personalized Therapy Blueprint](docs/images/VitaVerse_Tab3_Personalized_Therapy.png)
+![VitaVerse Tab 3 — Personalized Therapy Blueprint](resources/docs/images/VitaVerse_Tab3_Personalized_Therapy.png)
 
 ---
 
 #### Tab 4: Session Audit Log — Real-Time Clinical Telemetry Trail
 *Auto-refreshing (4s) table of the last 15 session events showing Date, Time, SpO₂, HR, HRV, AI Classification badge, Therapeutic Environment, Confidence, and Primary SHAP Driver.*
 
-![VitaVerse Tab 4 — Session Audit Log Blueprint](docs/images/VitaVerse_Tab4_Session_Audit_Log.png)
+![VitaVerse Tab 4 — Session Audit Log Blueprint](resources/docs/images/VitaVerse_Tab4_Session_Audit_Log.png)
 
 <details>
 <summary>▶ Click to view interactive Mermaid blueprint</summary>
@@ -316,7 +316,7 @@ $$\text{SpO}_2 \sim \mathcal{N}(\mu, \sigma^2), \quad \text{HR} \sim \mathcal{N}
                                                  └─► Custom    → 🔇 Silent
 ```
 
-* **Storage Location:** All production audio files reside inside `audio/` and are mirrored to Unity runtime resources at `unity/VitaVerseVR/Assets/Resources/Audio/EnvironmentSounds/`.
+* **Storage Location:** All production audio files reside inside `resources/audio/` and are mirrored to Unity runtime resources at `unity/VitaVerseVR/Assets/Resources/Audio/EnvironmentSounds/`.
 * **Memory Audio Therapy:** Uploaded clinician/patient MP3 files are stored under `backend/static/uploads/` and mirrored to `unity/VitaVerseVR/Assets/Resources/Audio/MemoryAudio/`.
 
 ---
@@ -332,13 +332,6 @@ VitaVerse/                               ← Repository Root
 ├── run.bat                              ← Unified launcher: trains model, builds React, serves FastAPI (port 8000)
 │                                          Usage: run.bat [server|test|train|build|all]
 │
-├── audio/                               ← Master repository for ambient soundscape audio
-│   ├── freesound_community-pool-water-27449.mp3    (Pool Water audio)
-│   ├── soundreality-birds-576540.mp3               (Birds Chirping audio)
-│   ├── stereogenicstudio-beach-02-404144.mp3       (Beach ocean waves audio)
-│   ├── subhamita-night-sky-sound-effect-02-321718.mp3 (Night sky breeze audio)
-│   └── dragon-studio-freezing-winter-wind-499654.mp3  (Winter forest wind audio)
-│
 ├── backend/                             ← FastAPI Application Microservice
 │   ├── __init__.py
 │   ├── database.py                      ← SQLAlchemy engine & PostgreSQL session setup
@@ -349,19 +342,6 @@ VitaVerse/                               ← Repository Root
 │   └── static/                          ← Static web server assets
 │       └── uploads/                     ← Storage for uploaded custom 360° photos & memory audio
 │           └── .gitkeep
-│
-├── data/                                ← Dataset directory
-│   └── synthetic_demo_data.csv          ← 2,400 balanced physiological patient records
-│
-├── docs/                                ← Documentation Assets & High-Resolution Blueprints
-│   └── images/
-│       ├── VitaVerse_Architecture_Workflow.png ← End-to-end clinical workflow diagram
-│       ├── VitaVerse_Audio_Logic.png           ← Audio priority & state transitions
-│       ├── VitaVerse_UI_Blueprint.png          ← Full console overview UI blueprint
-│       ├── VitaVerse_Tab1_Telemetry_AI.png     ← Tab 1 blueprint: Biofeedback & SHAP
-│       ├── VitaVerse_Tab2_Scenarios_VR.png     ← Tab 2 blueprint: Profiles & 360° Environments
-│       ├── VitaVerse_Tab3_Personalized_Therapy.png ← Tab 3 blueprint: 360° Upload & Memory Audio
-│       └── VitaVerse_Tab4_Session_Audit_Log.png    ← Tab 4 blueprint: Clinical Telemetry Audit Trail
 │
 ├── frontend/                            ← Modern React Clinician Console (Vite + Custom CSS)
 │   ├── index.html                       ← Single-page application entry point
@@ -374,15 +354,33 @@ VitaVerse/                               ← Repository Root
 │       └── main.jsx                     ← React DOM entry point
 │
 ├── ml/                                  ← Machine Learning & Explainable AI pipeline
+│   ├── data/                            ← Synthetic physiological dataset directory
+│   │   └── synthetic_demo_data.csv      ← 2,400 balanced physiological patient records
 │   ├── generate_demo_data.py            ← Generates physiological dataset based on clinical bounds
 │   ├── train_model.py                   ← Trains RandomForestClassifier & evaluates metrics
 │   ├── comfort_model.joblib             ← Serialized trained machine learning model
 │   └── model_metadata.json              ← Training accuracy, bounds, and evaluation metrics
 │
-├── tests/                               ← Automated pytest suite (25 tests)
-│   ├── conftest.py                      ← Isolated SQLite test DB fixture (keeps PostgreSQL clean)
-│   ├── test_api.py                      ← Integration tests: API, patients, uploads, deletion, memory audio
-│   └── test_model.py                    ← Unit tests: dataset integrity, inference, and bounds
+├── resources/                           ← Supporting Project Assets, Docs & Automated Tests
+│   ├── audio/                           ← Master repository for ambient soundscape audio
+│   │   ├── freesound_community-pool-water-27449.mp3    (Pool Water audio)
+│   │   ├── soundreality-birds-576540.mp3               (Birds Chirping audio)
+│   │   ├── stereogenicstudio-beach-02-404144.mp3       (Beach ocean waves audio)
+│   │   ├── subhamita-night-sky-sound-effect-02-321718.mp3 (Night sky breeze audio)
+│   │   └── dragon-studio-freezing-winter-wind-499654.mp3  (Winter forest wind audio)
+│   ├── docs/                            ← Documentation Assets & High-Resolution Blueprints
+│   │   └── images/
+│   │       ├── VitaVerse_Architecture_Workflow.png
+│   │       ├── VitaVerse_Audio_Logic.png
+│   │       ├── VitaVerse_UI_Blueprint.png
+│   │       ├── VitaVerse_Tab1_Telemetry_AI.png
+│   │       ├── VitaVerse_Tab2_Scenarios_VR.png
+│   │       ├── VitaVerse_Tab3_Personalized_Therapy.png
+│   │       └── VitaVerse_Tab4_Session_Audit_Log.png
+│   └── tests/                           ← Automated pytest suite (25 tests)
+│       ├── conftest.py                  ← Isolated SQLite test DB fixture (keeps PostgreSQL clean)
+│       ├── test_api.py                  ← Integration tests: API, patients, uploads, deletion, memory audio
+│       └── test_model.py                ← Unit tests: dataset integrity, inference, and bounds
 │
 └── unity/
     └── VitaVerseVR/                     ← Unity 6 / Unity 2022.3 LTS Project

@@ -13,7 +13,7 @@ import joblib
 from ml.generate_demo_data import generate_synthetic_patient_data, BOUNDS
 from ml.train_model import FEATURE_NAMES, CLASS_TO_SCENE_MAP
 
-BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+BASE_DIR = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 MODEL_PATH = os.path.join(BASE_DIR, "ml", "comfort_model.joblib")
 METADATA_PATH = os.path.join(BASE_DIR, "ml", "model_metadata.json")
 
