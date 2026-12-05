@@ -317,3 +317,42 @@ def test_patients_crud_and_switching():
     act_resp = client.post("/patients/VV-4029/activate")
     assert act_resp.status_code == 200
     assert act_resp.json()["active_patient"]["patient_code"] == "#VV-4029"
+
+
+def test_websocket_vr_sync_and_reports_and_emergency_exit():
+    """Verify WebSocket /ws/vr-sync, PDF/CSV report export, effectiveness, SHAP waterfall, and emergency exit."""
+    # Ensure at least 2 predictions exist for effectiveness & SHAP waterfall
+    p1 = client.post("/predict", json={"spo2": 91.0, "hr": 110.0, "hrv": 20.0})
+    assert p1.status_code == 200
+    assert len(p1.json()["shap_waterfall"]) == 3
+    assert "narrative" in p1.json()["shap_waterfall"][0]
+
+    p2 = client.post("/predict", json={"spo2": 98.0, "hr": 70.0, "hrv": 72.0})
+    assert p2.status_code == 200
+    assert p2.json()["temporal_summary"] is not None
+
+    # Effectiveness endpoint
+    eff = client.get("/patients/VV-4029/effectiveness")
+    assert eff.status_code == 200
+    assert len(eff.json()["effectiveness"]) >= 1
+
+    # PDF & CSV export
+    pdf_resp = client.get("/reports/VV-4029/pdf")
+    assert pdf_resp.status_code == 200
+    assert pdf_resp.headers["content-type"] == "application/pdf"
+    assert pdf_resp.content.startswith(b"%PDF")
+
+    csv_resp = client.get("/reports/VV-4029/csv")
+    assert csv_resp.status_code == 200
+    assert "Patient Code" in csv_resp.text
+
+    # WebSocket /ws/vr-sync
+    with client.websocket_connect("/ws/vr-sync") as ws:
+        msg = ws.receive_json()
+        assert msg["event"] == "connected"
+        assert "scene_name" in msg["data"]
+
+    # Emergency exit
+    em_resp = client.post("/emergency-exit")
+    assert em_resp.status_code == 200
+    assert em_resp.json()["vr_state"]["scene_name"] == "Home"

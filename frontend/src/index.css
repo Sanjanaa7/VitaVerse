@@ -1137,3 +1137,278 @@ input[type="range"]::-moz-range-thumb {
 .notes-textarea:focus {
   border-color: #38bdf8;
 }
+
+.mini-label {
+  font-size: 0.68rem;
+  color: var(--text-dim);
+  font-weight: 700;
+  text-transform: uppercase;
+  display: block;
+  margin-bottom: 4px;
+}
+
+/* ── Emergency Exit & Chime Buttons ── */
+.btn-chime-toggle {
+  background: rgba(30, 41, 59, 0.85);
+  border: 1px solid rgba(148, 163, 184, 0.25);
+  color: #cbd5e1;
+  font-size: 0.76rem;
+  font-weight: 600;
+  padding: 6px 10px;
+  border-radius: 999px;
+  cursor: pointer;
+}
+
+.btn-emergency-exit {
+  background: linear-gradient(135deg, rgba(220, 38, 38, 0.3), rgba(185, 28, 28, 0.45));
+  border: 1px solid rgba(248, 113, 113, 0.6);
+  color: #fecaca;
+  font-size: 0.78rem;
+  font-weight: 800;
+  padding: 6px 12px;
+  border-radius: 999px;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.btn-emergency-exit:hover {
+  background: rgba(220, 38, 38, 0.7);
+  color: #fff;
+}
+
+/* ── Clinical Toast Notification ── */
+.clinical-toast {
+  position: fixed;
+  top: 18px;
+  right: 22px;
+  z-index: 200;
+  max-width: 420px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 16px;
+  border-radius: 10px;
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.55);
+  backdrop-filter: blur(10px);
+}
+
+.clinical-toast.alert {
+  background: rgba(127, 29, 29, 0.94);
+  border: 1px solid rgba(248, 113, 113, 0.65);
+  color: #fef2f2;
+}
+
+.clinical-toast.success {
+  background: rgba(6, 78, 59, 0.94);
+  border: 1px solid rgba(52, 211, 153, 0.6);
+  color: #ecfdf5;
+}
+
+.toast-close-btn {
+  background: transparent;
+  border: none;
+  color: inherit;
+  font-size: 0.95rem;
+  cursor: pointer;
+  opacity: 0.75;
+}
+
+/* ── Rolling Sparkline Chart ── */
+.sparkline-card {
+  margin-top: 14px;
+  padding: 10px 12px;
+  background: rgba(9, 14, 23, 0.75);
+  border: 1px solid rgba(56, 189, 248, 0.2);
+  border-radius: 10px;
+}
+
+.sparkline-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: #94a3b8;
+  margin-bottom: 6px;
+}
+
+.sparkline-legend {
+  display: flex;
+  gap: 10px;
+  font-size: 0.7rem;
+}
+
+.sparkline-svg {
+  width: 100%;
+  height: 82px;
+  display: block;
+}
+
+.sparkline-empty {
+  margin-top: 12px;
+  padding: 10px;
+  border-radius: 8px;
+  background: rgba(15, 23, 42, 0.5);
+  border: 1px dashed rgba(148, 163, 184, 0.2);
+  font-size: 0.74rem;
+  color: var(--text-dim);
+  text-align: center;
+}
+
+/* ── SHAP Waterfall Directional List ── */
+.shap-waterfall-list {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  margin-top: 10px;
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: rgba(9, 14, 23, 0.65);
+  border: 1px solid rgba(148, 163, 184, 0.14);
+}
+
+.shap-wf-row {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 0.72rem;
+  font-weight: 600;
+}
+
+.shap-wf-row.wf-pos {
+  color: #fbbf24;
+}
+
+.shap-wf-row.wf-neg {
+  color: #38bdf8;
+}
+
+/* ── 360° Browser Panorama Preview & Effectiveness ── */
+.pano-preview-box {
+  height: 155px;
+  border-radius: 10px;
+  background-size: 200% 100%;
+  background-repeat: repeat-x;
+  position: relative;
+  cursor: grab;
+  border: 1px solid rgba(56, 189, 248, 0.35);
+  overflow: hidden;
+  user-select: none;
+}
+
+.pano-preview-box:active {
+  cursor: grabbing;
+}
+
+.pano-overlay {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  padding: 10px 14px;
+  background: linear-gradient(transparent, rgba(2, 6, 23, 0.9));
+  color: #f8fafc;
+}
+
+.eff-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 8px 12px;
+  border-radius: 8px;
+  background: rgba(15, 23, 42, 0.7);
+  border: 1px solid rgba(52, 211, 153, 0.22);
+}
+
+.eff-score-pill {
+  font-size: 0.78rem;
+  font-weight: 800;
+  color: #34d399;
+  background: rgba(16, 185, 129, 0.16);
+  border: 1px solid rgba(16, 185, 129, 0.4);
+  padding: 4px 10px;
+  border-radius: 999px;
+}
+
+.env-preview-btn {
+  background: rgba(30, 41, 59, 0.85);
+  border: 1px solid rgba(148, 163, 184, 0.3);
+  color: #cbd5e1;
+  font-size: 0.74rem;
+  font-weight: 600;
+  padding: 6px 10px;
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+.env-preview-btn:hover {
+  border-color: #38bdf8;
+  color: #fff;
+}
+
+/* ── Memory Audio Browser Waveform Player ── */
+.waveform-player-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 7px 10px;
+  background: rgba(15, 23, 42, 0.75);
+  border-radius: 6px;
+  border: 1px solid rgba(217, 70, 239, 0.25);
+}
+
+.waveform-play-btn {
+  background: #a21caf;
+  border: none;
+  color: #fff;
+  font-size: 0.72rem;
+  font-weight: 700;
+  padding: 5px 10px;
+  border-radius: 5px;
+  cursor: pointer;
+}
+
+.waveform-bars {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  height: 22px;
+  flex: 1;
+}
+
+.waveform-bars span {
+  flex: 1;
+  height: 5px;
+  background: rgba(232, 121, 249, 0.45);
+  border-radius: 2px;
+  transition: height 0.2s ease;
+}
+
+.waveform-bars.playing span {
+  background: #e879f9;
+  animation: wavePulse 0.65s ease-in-out infinite alternate;
+}
+
+@keyframes wavePulse {
+  from { height: 4px; }
+  to { height: 20px; }
+}
+
+/* ── Report Export Buttons ── */
+.btn-export-report,
+.btn-export-csv {
+  text-decoration: none;
+  font-size: 0.75rem;
+  font-weight: 700;
+  padding: 5px 11px;
+  border-radius: 6px;
+  border: 1px solid rgba(56, 189, 248, 0.4);
+  background: rgba(2, 132, 199, 0.2);
+  color: #38bdf8;
+}
+
+.btn-export-csv {
+  border-color: rgba(52, 211, 153, 0.4);
+  background: rgba(16, 185, 129, 0.16);
+  color: #34d399;
+}

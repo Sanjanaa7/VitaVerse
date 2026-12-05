@@ -6,15 +6,36 @@ Handles schema initialization, default patient seeding, and CRUD helpers.
 import os
 from datetime import datetime
 from typing import Any, Dict, List, Optional
+from sqlalchemy import inspect, text
 from sqlalchemy.orm import Session
 
 from backend.database import Base, SessionLocal, engine
 from backend.models import ActiveVRState, CustomMedia, Patient, TelemetryLog
 
 
+def _ensure_baseline_columns() -> None:
+    """Safely add baseline_* columns to existing patients tables without dropping data."""
+    inspector = inspect(engine)
+    if "patients" not in inspector.get_table_names():
+        return
+    existing = {col["name"] for col in inspector.get_columns("patients")}
+    alter_stmts = []
+    if "baseline_spo2" not in existing:
+        alter_stmts.append("ALTER TABLE patients ADD COLUMN baseline_spo2 FLOAT NOT NULL DEFAULT 98.0")
+    if "baseline_hr" not in existing:
+        alter_stmts.append("ALTER TABLE patients ADD COLUMN baseline_hr FLOAT NOT NULL DEFAULT 72.0")
+    if "baseline_hrv" not in existing:
+        alter_stmts.append("ALTER TABLE patients ADD COLUMN baseline_hrv FLOAT NOT NULL DEFAULT 65.0")
+    if alter_stmts:
+        with engine.begin() as conn:
+            for stmt in alter_stmts:
+                conn.execute(text(stmt))
+
+
 def init_db_and_seed(all_environments: Dict[str, Dict[str, Any]], uploads_dir: str) -> None:
     """Create PostgreSQL tables if missing, seed default patient, and restore custom panoramas."""
     Base.metadata.create_all(bind=engine)
+    _ensure_baseline_columns()
 
     db = SessionLocal()
     try:
@@ -166,6 +187,9 @@ def serialize_patient(patient: Patient) -> Dict[str, Any]:
         "ward": patient.ward,
         "comfort_preferences": patient.comfort_preferences,
         "clinical_notes": patient.clinical_notes,
+        "baseline_spo2": patient.baseline_spo2,
+        "baseline_hr": patient.baseline_hr,
+        "baseline_hrv": patient.baseline_hrv,
         "is_active": patient.is_active,
         "created_at": patient.created_at.isoformat() if patient.created_at else None,
     }

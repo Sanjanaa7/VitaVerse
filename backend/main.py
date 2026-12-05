@@ -15,7 +15,7 @@ from typing import Dict, List, Optional, Any
 from contextlib import asynccontextmanager
 import re
 
-from fastapi import Depends, FastAPI, HTTPException, Request, status, UploadFile, File, Form
+from fastapi import Depends, FastAPI, HTTPException, Request, Response, status, UploadFile, File, Form, WebSocket, WebSocketDisconnect
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
@@ -33,6 +33,13 @@ from backend.db_service import (
     serialize_memory_audio,
     serialize_patient,
     serialize_vr_state,
+)
+from backend.ws_manager import ws_manager
+from backend.reports import compute_scene_effectiveness, generate_patient_csv, generate_patient_pdf
+from ml.calibration import (
+    apply_baseline_calibration,
+    compute_temporal_features,
+    format_shap_waterfall,
 )
 
 try:
@@ -217,6 +224,9 @@ class PredictionResponse(BaseModel):
     confidence:        float
     probabilities:     Dict[str, float]
     shap_explanation:  Optional[Dict[str, float]] = None
+    shap_waterfall:    List[Dict[str, Any]] = []
+    temporal_summary:  Optional[Dict[str, Any]] = None
+    calibrated_vitals: Optional[Dict[str, float]] = None
     all_scenes_for_class: List[str] = []
     demo_only:         bool = True
     message:           str
@@ -243,6 +253,9 @@ class PatientCreatePayload(BaseModel):
     ward: str = Field("Palliative Care VR-3", max_length=120)
     comfort_preferences: str = Field("Prefers tranquil water & nature scenes.")
     clinical_notes: str = Field("")
+    baseline_spo2: float = Field(98.0, ge=70.0, le=100.0)
+    baseline_hr: float = Field(72.0, ge=30.0, le=220.0)
+    baseline_hrv: float = Field(65.0, ge=1.0, le=250.0)
     set_active: bool = True
 
 
@@ -251,6 +264,9 @@ class PatientUpdatePayload(BaseModel):
     ward: Optional[str] = None
     comfort_preferences: Optional[str] = None
     clinical_notes: Optional[str] = None
+    baseline_spo2: Optional[float] = Field(None, ge=70.0, le=100.0)
+    baseline_hr: Optional[float] = Field(None, ge=30.0, le=220.0)
+    baseline_hrv: Optional[float] = Field(None, ge=1.0, le=250.0)
 
 
 # ── Endpoints ──────────────────────────────────────────────────────────────
@@ -379,6 +395,9 @@ async def create_patient(payload: PatientCreatePayload, db: Session = Depends(ge
         ward=payload.ward.strip() or "Palliative Care VR-3",
         comfort_preferences=payload.comfort_preferences.strip(),
         clinical_notes=payload.clinical_notes.strip(),
+        baseline_spo2=payload.baseline_spo2,
+        baseline_hr=payload.baseline_hr,
+        baseline_hrv=payload.baseline_hrv,
         is_active=payload.set_active,
         created_at=datetime.now(),
     )
@@ -399,10 +418,14 @@ async def create_patient(payload: PatientCreatePayload, db: Session = Depends(ge
     db.commit()
     db.refresh(patient)
 
+    serialized_vr = serialize_vr_state(vr_state, patient)
+    if payload.set_active:
+        await ws_manager.broadcast("patient_switch", serialized_vr)
+
     return {
         "status": "success",
         "patient": serialize_patient(patient),
-        "vr_state": serialize_vr_state(vr_state, patient),
+        "vr_state": serialized_vr,
     }
 
 
@@ -428,16 +451,19 @@ async def activate_patient(patient_code: str, db: Session = Depends(get_db)):
     )
     logs.reverse()
 
+    serialized_vr = serialize_vr_state(active.vr_state, active)
+    await ws_manager.broadcast("patient_switch", serialized_vr)
+
     return {
         "status": "success",
         "active_patient": serialize_patient(active),
-        "vr_state": serialize_vr_state(active.vr_state, active),
+        "vr_state": serialized_vr,
         "memory_audio": serialize_memory_audio(active.vr_state),
         "session_log": [serialize_log(l) for l in logs],
     }
 
 
-@app.patch("/patients/{patient_code}", summary="Update Patient Notes & Preferences")
+@app.patch("/patients/{patient_code}", summary="Update Patient Notes, Preferences & Baseline")
 async def update_patient(patient_code: str, payload: PatientUpdatePayload, db: Session = Depends(get_db)):
     code = patient_code if patient_code.startswith("#") else f"#{patient_code}"
     patient = db.query(Patient).filter(Patient.patient_code == code).first()
@@ -452,10 +478,116 @@ async def update_patient(patient_code: str, payload: PatientUpdatePayload, db: S
         patient.comfort_preferences = payload.comfort_preferences.strip()
     if payload.clinical_notes is not None:
         patient.clinical_notes = payload.clinical_notes.strip()
+    if payload.baseline_spo2 is not None:
+        patient.baseline_spo2 = payload.baseline_spo2
+    if payload.baseline_hr is not None:
+        patient.baseline_hr = payload.baseline_hr
+    if payload.baseline_hrv is not None:
+        patient.baseline_hrv = payload.baseline_hrv
 
     db.commit()
     db.refresh(patient)
     return {"status": "success", "patient": serialize_patient(patient)}
+
+
+@app.get("/patients/{patient_code}/effectiveness", summary="Before vs. After VR Effectiveness Ranking")
+async def get_patient_effectiveness(patient_code: str, db: Session = Depends(get_db)):
+    code = patient_code if patient_code.startswith("#") else f"#{patient_code}"
+    patient = db.query(Patient).filter(Patient.patient_code == code).first()
+    if not patient:
+        raise HTTPException(status_code=404, detail=f"Patient '{code}' not found.")
+    logs = (
+        db.query(TelemetryLog)
+        .filter(TelemetryLog.patient_id == patient.id)
+        .order_by(TelemetryLog.created_at.asc())
+        .all()
+    )
+    return {
+        "patient_code": patient.patient_code,
+        "effectiveness": compute_scene_effectiveness(logs),
+    }
+
+
+@app.get("/reports/{patient_code}/pdf", summary="Export Clinical Shift Report (PDF)")
+async def export_patient_report_pdf(patient_code: str, db: Session = Depends(get_db)):
+    code = patient_code if patient_code.startswith("#") else f"#{patient_code}"
+    patient = db.query(Patient).filter(Patient.patient_code == code).first()
+    if not patient:
+        raise HTTPException(status_code=404, detail=f"Patient '{code}' not found.")
+    logs = (
+        db.query(TelemetryLog)
+        .filter(TelemetryLog.patient_id == patient.id)
+        .order_by(TelemetryLog.created_at.asc())
+        .all()
+    )
+    pdf_bytes = generate_patient_pdf(patient, logs)
+    safe_code = patient.patient_code.replace("#", "")
+    return Response(
+        content=pdf_bytes,
+        media_type="application/pdf",
+        headers={"Content-Disposition": f'attachment; filename="VitaVerse_Report_{safe_code}.pdf"'},
+    )
+
+
+@app.get("/reports/{patient_code}/csv", summary="Export Clinical Telemetry Log (CSV)")
+async def export_patient_report_csv(patient_code: str, db: Session = Depends(get_db)):
+    code = patient_code if patient_code.startswith("#") else f"#{patient_code}"
+    patient = db.query(Patient).filter(Patient.patient_code == code).first()
+    if not patient:
+        raise HTTPException(status_code=404, detail=f"Patient '{code}' not found.")
+    logs = (
+        db.query(TelemetryLog)
+        .filter(TelemetryLog.patient_id == patient.id)
+        .order_by(TelemetryLog.created_at.asc())
+        .all()
+    )
+    csv_text = generate_patient_csv(patient, logs)
+    safe_code = patient.patient_code.replace("#", "")
+    return Response(
+        content=csv_text,
+        media_type="text/csv",
+        headers={"Content-Disposition": f'attachment; filename="VitaVerse_Log_{safe_code}.csv"'},
+    )
+
+
+@app.post("/emergency-exit", summary="1-Click Emergency Exit VR / Fade to Calming Sanctuary")
+async def emergency_exit_vr(db: Session = Depends(get_db)):
+    patient = get_active_patient(db)
+    vr = patient.vr_state
+    home_info = ALL_ENVIRONMENTS.get("Home", ALL_ENVIRONMENTS["Pool"])
+
+    vr.scene_name = "Home"
+    vr.comfort_class = "support"
+    vr.scene_file = home_info["file"]
+    vr.display_name = "Calming Sanctuary (Safe Exit)"
+    vr.photo_url = "http://127.0.0.1:8000/static/home_360.jpg"
+    vr.confidence = 1.0
+    vr.memory_audio_active = False
+    vr.updated_at = datetime.now()
+    db.commit()
+    db.refresh(vr)
+
+    serialized_vr = serialize_vr_state(vr, patient)
+    await ws_manager.broadcast("emergency_exit", serialized_vr)
+    return {
+        "status": "success",
+        "message": "Emergency fade to Calming Sanctuary activated.",
+        "vr_state": serialized_vr,
+    }
+
+
+@app.websocket("/ws/vr-sync")
+async def websocket_vr_sync(websocket: WebSocket, db: Session = Depends(get_db)):
+    await ws_manager.connect(websocket)
+    try:
+        patient = get_active_patient(db)
+        await websocket.send_json({"event": "connected", "data": serialize_vr_state(patient.vr_state, patient)})
+        while True:
+            await websocket.receive_text()
+    except WebSocketDisconnect:
+        ws_manager.disconnect(websocket)
+    except Exception:
+        ws_manager.disconnect(websocket)
 
 
 # ── Session Log & VR Sync Endpoints ────────────────────────────────────────
@@ -498,7 +630,9 @@ async def set_active_environment(payload: SetActiveEnvironmentPayload, db: Sessi
 
     db.commit()
     db.refresh(vr)
-    return serialize_vr_state(vr, patient)
+    serialized = serialize_vr_state(vr, patient)
+    await ws_manager.broadcast("scene_change", serialized)
+    return serialized
 
 
 @app.post("/upload-panorama", summary="Upload Custom 360° Photo for Unity VR")
@@ -572,6 +706,8 @@ async def upload_panorama(
     vr.confidence    = 1.0
     vr.updated_at    = datetime.now()
     db.commit()
+    db.refresh(vr)
+    await ws_manager.broadcast("scene_change", serialize_vr_state(vr, patient))
 
     return {
         "status": "success",
@@ -707,6 +843,8 @@ async def upload_memory_audio(
     vr.memory_audio_url      = audio_url
     vr.updated_at            = datetime.now()
     db.commit()
+    db.refresh(vr)
+    await ws_manager.broadcast("memory_audio_update", serialize_vr_state(vr, patient))
 
     return {
         "status": "success",
@@ -728,6 +866,8 @@ async def toggle_memory_audio(payload: MemoryAudioTogglePayload, db: Session = D
     vr.memory_audio_active = payload.active
     vr.updated_at = datetime.now()
     db.commit()
+    db.refresh(vr)
+    await ws_manager.broadcast("memory_audio_toggle", serialize_vr_state(vr, patient))
 
     return {
         "status": "success",
@@ -772,6 +912,8 @@ async def delete_memory_audio(db: Session = Depends(get_db)):
     vr.memory_audio_url      = ""
     vr.updated_at            = datetime.now()
     db.commit()
+    db.refresh(vr)
+    await ws_manager.broadcast("memory_audio_delete", serialize_vr_state(vr, patient))
 
     return {
         "status": "success",
@@ -784,7 +926,27 @@ async def predict_comfort(payload: PatientInput, db: Session = Depends(get_db)):
     if app_state["model"] is None:
         raise HTTPException(status_code=503, detail="Model not loaded.")
 
-    input_df = pd.DataFrame([{"spo2": payload.spo2, "hr": payload.hr, "hrv": payload.hrv}])
+    patient = get_active_patient(db)
+    recent_logs = (
+        db.query(TelemetryLog)
+        .filter(TelemetryLog.patient_id == patient.id)
+        .order_by(TelemetryLog.created_at.desc())
+        .limit(5)
+        .all()
+    )
+    recent_logs.reverse()
+
+    temporal = compute_temporal_features(recent_logs, payload.spo2, payload.hr, payload.hrv)
+    calibrated = apply_baseline_calibration(
+        temporal["smoothed_spo2"],
+        temporal["smoothed_hr"],
+        temporal["smoothed_hrv"],
+        baseline_spo2=patient.baseline_spo2,
+        baseline_hr=patient.baseline_hr,
+        baseline_hrv=patient.baseline_hrv,
+    )
+
+    input_df = pd.DataFrame([calibrated])
 
     try:
         model        = app_state["model"]
@@ -799,6 +961,7 @@ async def predict_comfort(payload: PatientInput, db: Session = Depends(get_db)):
         raise HTTPException(status_code=500, detail=f"Inference error: {e}")
 
     shap_explanation = {"spo2": 0.0, "hr": 0.0, "hrv": 0.0}
+    shap_waterfall: List[Dict[str, Any]] = []
     if SHAP_AVAILABLE:
         try:
             explainer   = shap.TreeExplainer(model)
@@ -814,6 +977,11 @@ async def predict_comfort(payload: PatientInput, db: Session = Depends(get_db)):
             total = sum(abs(v) for v in vals) or 1.0
             for i, fname in enumerate(feature_names):
                 shap_explanation[fname] = round(float(vals[i] / total * 100), 2)
+            shap_waterfall = format_shap_waterfall(
+                vals,
+                {"spo2": payload.spo2, "hr": payload.hr, "hrv": payload.hrv},
+                str(prediction),
+            )
         except Exception as e:
             print(f"[SHAP Warning] {e}")
 
@@ -837,7 +1005,6 @@ async def predict_comfort(payload: PatientInput, db: Session = Depends(get_db)):
     now = datetime.now()
     shap_top = max(shap_explanation, key=lambda k: abs(shap_explanation[k]))
 
-    patient = get_active_patient(db)
     vr = patient.vr_state
     vr.scene_name    = scene
     vr.comfort_class = prediction
@@ -865,6 +1032,12 @@ async def predict_comfort(payload: PatientInput, db: Session = Depends(get_db)):
         created_at=now,
     ))
     db.commit()
+    db.refresh(vr)
+
+    ws_event = "safety_alert" if safety_advisory else "predict_update"
+    ws_payload = serialize_vr_state(vr, patient)
+    ws_payload["safety_advisory"] = safety_advisory
+    await ws_manager.broadcast(ws_event, ws_payload)
 
     return PredictionResponse(
         comfort_class=prediction,
@@ -873,6 +1046,9 @@ async def predict_comfort(payload: PatientInput, db: Session = Depends(get_db)):
         confidence=confidence,
         probabilities=class_prob_map,
         shap_explanation=shap_explanation,
+        shap_waterfall=shap_waterfall,
+        temporal_summary=temporal,
+        calibrated_vitals=calibrated,
         all_scenes_for_class=all_scenes_for_class,
         demo_only=True,
         message="Experimental prediction using synthetic demonstration data.",

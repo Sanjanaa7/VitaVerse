@@ -19,6 +19,9 @@ class Patient(Base):
     ward = Column(String(120), nullable=False, default="Palliative Care VR-3")
     comfort_preferences = Column(Text, nullable=False, default="Prefers calm water & nature scenes")
     clinical_notes = Column(Text, nullable=False, default="")
+    baseline_spo2 = Column(Float, nullable=False, default=98.0)
+    baseline_hr = Column(Float, nullable=False, default=72.0)
+    baseline_hrv = Column(Float, nullable=False, default=65.0)
     is_active = Column(Boolean, nullable=False, default=False)
     created_at = Column(DateTime, nullable=False, default=datetime.now)
 
