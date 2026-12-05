@@ -1285,9 +1285,9 @@ input[type="range"]::-moz-range-thumb {
 
 /* ── 360° Browser Panorama Preview & Effectiveness ── */
 .pano-preview-box {
-  height: 155px;
+  height: 210px;
   border-radius: 10px;
-  background-size: 200% 100%;
+  background-size: cover;
   background-repeat: repeat-x;
   position: relative;
   cursor: grab;

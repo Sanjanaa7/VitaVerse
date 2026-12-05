@@ -185,6 +185,8 @@ app.add_middleware(
 # Serve static files and uploads over local HTTP
 if os.path.isdir(STATIC_DIR):
     app.mount("/static", StaticFiles(directory=STATIC_DIR), name="static")
+if os.path.isdir(UNITY_PANORAMA_DIR):
+    app.mount("/panoramas", StaticFiles(directory=UNITY_PANORAMA_DIR), name="panoramas")
 if os.path.isdir(FRONTEND_ASSETS):
     app.mount("/assets", StaticFiles(directory=FRONTEND_ASSETS), name="react_assets")
 

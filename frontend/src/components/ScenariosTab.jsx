@@ -19,26 +19,34 @@ function Panorama360Preview({ previewEnv }) {
   if (!previewEnv) return null;
   const isCustom = previewEnv.key?.startsWith('custom_') || previewEnv.file?.startsWith('custom_');
   const isWebImage = /\.(jpg|jpeg|png)$/i.test(previewEnv.file || '');
-  const imgUrl = isCustom ? `/static/uploads/${previewEnv.file}` : `/static/${previewEnv.file}`;
+  const imgUrl = isCustom ? `/static/uploads/${previewEnv.file}` : `/panoramas/${previewEnv.file}`;
 
   const fallbackGradients = {
-    calm: 'linear-gradient(135deg, #0c4a6e 0%, #0284c7 45%, #065f46 100%)',
-    adjust: 'linear-gradient(135deg, #78350f 0%, #d97706 45%, #1e1b4b 100%)',
-    support: 'linear-gradient(135deg, #1e1b4b 0%, #4c1d95 50%, #064e3b 100%)',
+    BlueLagoon: 'linear-gradient(90deg, #0c4a6e 0%, #0284c7 30%, #2dd4bf 55%, #0369a1 80%, #0c4a6e 100%)',
+    MistyPines: 'linear-gradient(90deg, #064e3b 0%, #1e293b 35%, #10b981 60%, #0f172a 85%, #064e3b 100%)',
+    NightSky: 'linear-gradient(90deg, #020617 0%, #1e1b4b 35%, #312e81 55%, #0f172a 80%, #020617 100%)',
+    SunsetFire: 'linear-gradient(90deg, #451a03 0%, #ea580c 30%, #f59e0b 55%, #7c2d12 80%, #451a03 100%)',
+    calm: 'linear-gradient(90deg, #0c4a6e 0%, #0284c7 50%, #0c4a6e 100%)',
+    adjust: 'linear-gradient(90deg, #78350f 0%, #d97706 50%, #78350f 100%)',
+    support: 'linear-gradient(90deg, #1e1b4b 0%, #4c1d95 50%, #1e1b4b 100%)',
   };
+
+  const bgStyle = isWebImage
+    ? { backgroundImage: `url(${imgUrl})`, backgroundPosition: `${panX}% 50%` }
+    : {
+        backgroundImage: fallbackGradients[previewEnv.key] || fallbackGradients[previewEnv.comfort_class] || fallbackGradients.calm,
+        backgroundPosition: `${panX}% 50%`,
+      };
 
   return (
     <div className="card">
       <div className="card-head" style={{ marginBottom: '8px' }}>
         <span className="card-title">360° Browser Panorama Preview — {previewEnv.display_name}</span>
-        <span className="card-tag">Drag to Pan 360°</span>
+        <span className="card-tag">Drag to Pan · {Math.round((panX / 100) * 360)}°</span>
       </div>
       <div
         className="pano-preview-box"
-        style={{
-          backgroundImage: isWebImage && isCustom ? `url(${imgUrl})` : fallbackGradients[previewEnv.comfort_class] || fallbackGradients.calm,
-          backgroundPosition: `${panX}% 50%`,
-        }}
+        style={bgStyle}
         onMouseDown={(e) => { setDragging(true); setStartX(e.clientX); }}
         onMouseUp={() => setDragging(false)}
         onMouseLeave={() => setDragging(false)}
@@ -48,11 +56,19 @@ function Panorama360Preview({ previewEnv }) {
           setStartX(e.clientX);
           setPanX((p) => (p - dx * 0.25 + 100) % 100);
         }}
+        onTouchStart={(e) => { setDragging(true); setStartX(e.touches[0].clientX); }}
+        onTouchEnd={() => setDragging(false)}
+        onTouchMove={(e) => {
+          if (!dragging) return;
+          const dx = e.touches[0].clientX - startX;
+          setStartX(e.touches[0].clientX);
+          setPanX((p) => (p - dx * 0.25 + 100) % 100);
+        }}
       >
         <div className="pano-overlay">
           <div style={{ fontWeight: 800, fontSize: '0.95rem' }}>{previewEnv.emoji} {previewEnv.display_name}</div>
           <div style={{ fontSize: '0.74rem', color: '#cbd5e1' }}>
-            {previewEnv.description} {isWebImage && isCustom ? '(Live 360° Texture)' : `(${previewEnv.file} — Unity Skybox)`}
+            {previewEnv.description} {isWebImage ? '(Live 360° Texture)' : `(HDR .exr — rendered natively in Unity VR)`}
           </div>
         </div>
       </div>
