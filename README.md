@@ -44,6 +44,7 @@ VitaVerse has evolved from its initial Phase 1 prototype into a production-grade
 | **Web Framework** | FastAPI | 0.110+ | Async REST API, automatic OpenAPI docs, Pydantic validation |
 | **ASGI Server** | Uvicorn | 0.28+ | High-performance ASGI server with hot-reload (`--reload`) |
 | **Data Validation** | Pydantic v2 | 2.6+ | Physiological bounds checking (SpO₂: 70–100%, HR: 30–220, HRV: 1–250) |
+| **Database & ORM** | PostgreSQL + SQLAlchemy + psycopg | 18 / 2.0+ | Persistent multi-patient roster, telemetry audit logs, VR sync & media metadata (via pgAdmin 4) |
 | **Static Files** | FastAPI `StaticFiles` | — | Serves compiled React `frontend/dist/` bundle at `/demo`, `/console`, and `/` |
 | **File Uploads** | `python-multipart` | — | Handles 360° panorama and memory audio MP3 multipart form uploads |
 
@@ -324,7 +325,8 @@ $$\text{SpO}_2 \sim \mathcal{N}(\mu, \sigma^2), \quad \text{HR} \sim \mathcal{N}
 
 ```
 VitaVerse/                               ← Repository Root
-├── .gitignore                           ← Complete Git exclusions (caches, build, user uploads)
+├── .env.example                         ← PostgreSQL DATABASE_URL configuration template
+├── .gitignore                           ← Complete Git exclusions (caches, .env, user uploads)
 ├── README.md                            ← Single Master Documentation (This file)
 ├── requirements.txt                     ← Python root dependencies
 ├── run.bat                              ← Unified launcher: trains model, builds React, serves FastAPI (port 8000)
@@ -339,6 +341,9 @@ VitaVerse/                               ← Repository Root
 │
 ├── backend/                             ← FastAPI Application Microservice
 │   ├── __init__.py
+│   ├── database.py                      ← SQLAlchemy engine & PostgreSQL session setup
+│   ├── models.py                        ← ORM tables: patients, telemetry_logs, active_vr_state, custom_media
+│   ├── db_service.py                    ← Schema initialization, default seeding & CRUD helpers
 │   ├── main.py                          ← Complete backend: REST API, SHAP engine, serves React app
 │   ├── requirements.txt                 ← Backend-specific dependency specs
 │   └── static/                          ← Static web server assets
@@ -374,8 +379,9 @@ VitaVerse/                               ← Repository Root
 │   ├── comfort_model.joblib             ← Serialized trained machine learning model
 │   └── model_metadata.json              ← Training accuracy, bounds, and evaluation metrics
 │
-├── tests/                               ← Automated pytest suite (24 tests)
-│   ├── test_api.py                      ← Integration tests: API, uploads, deletion, memory audio
+├── tests/                               ← Automated pytest suite (25 tests)
+│   ├── conftest.py                      ← Isolated SQLite test DB fixture (keeps PostgreSQL clean)
+│   ├── test_api.py                      ← Integration tests: API, patients, uploads, deletion, memory audio
 │   └── test_model.py                    ← Unit tests: dataset integrity, inference, and bounds
 │
 └── unity/

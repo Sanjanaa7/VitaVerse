@@ -2,10 +2,10 @@
 VitaVerse - Local Python API Backend
 =====================================
 Project: VitaVerse — AI-Driven Personalized Virtual Reality for Comfort and Distraction in Palliative Care
-Phase: Phase 2 — Dual-Screen Clinician Console + SHAP Explainability + 7 Panorama Environments
+Phase: Phase 2 — Dual-Screen Clinician Console + SHAP Explainability + PostgreSQL Persistence
 
 FastAPI service providing real-time comfort classification, SHAP explanations,
-and dual-screen browser control for the Unity VR client.
+multi-patient PostgreSQL persistence, and dual-screen browser control for the Unity VR client.
 """
 
 import os
@@ -14,15 +14,26 @@ from datetime import datetime
 from typing import Dict, List, Optional, Any
 from contextlib import asynccontextmanager
 import re
-import shutil
 
-from fastapi import FastAPI, HTTPException, Request, status, UploadFile, File, Form
+from fastapi import Depends, FastAPI, HTTPException, Request, status, UploadFile, File, Form
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import HTMLResponse, JSONResponse, FileResponse
+from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field, field_validator
+from sqlalchemy.orm import Session
 import pandas as pd
 import joblib
+
+from backend.database import get_db
+from backend.models import CustomMedia, Patient, TelemetryLog, ActiveVRState
+from backend.db_service import (
+    get_active_patient,
+    init_db_and_seed,
+    serialize_log,
+    serialize_memory_audio,
+    serialize_patient,
+    serialize_vr_state,
+)
 
 try:
     import shap
@@ -106,33 +117,7 @@ CLASS_TO_SCENE_MAP = {
 
 SCENE_DESCRIPTIONS = {k: v["description"] for k, v in ALL_ENVIRONMENTS.items()}
 
-# ── Live sync state — polled by Unity VR client ────────────────────────────
-active_environment_state: Dict[str, Any] = {
-    "scene_name":          "Pool",
-    "comfort_class":       "calm",
-    "scene_file":          "pool_360.jpg",
-    "display_name":        "Tranquil Pool",
-    "photo_url":           "http://127.0.0.1:8000/static/pool_360.jpg",
-    "confidence":          0.98,
-    "shap_explanation":    {"spo2": 0.0, "hr": 0.0, "hrv": 0.0},
-    "memory_audio_active": False,
-    "memory_audio_url":    "",
-    "memory_audio_title":  "",
-    "timestamp":           datetime.now().isoformat()
-}
-
-# ── Memory Audio Therapy State ─────────────────────────────────────────────
-memory_audio_state: Dict[str, Any] = {
-    "active":    False,
-    "filename":  "",
-    "title":     "",
-    "audio_url": ""
-}
-
-# ── Session log (last 20 predictions) ─────────────────────────────────────
-session_log: List[Dict[str, Any]] = []
-
-# ── In-memory app state ────────────────────────────────────────────────────
+# ── In-memory ML model state ───────────────────────────────────────────────
 app_state = {"model": None, "metadata": None, "is_ready": False, "startup_time": None}
 
 
@@ -159,20 +144,26 @@ def load_model_and_metadata():
 
 
 load_model_and_metadata()
+try:
+    init_db_and_seed(ALL_ENVIRONMENTS, UPLOADS_DIR)
+    print("[Backend] Database initialized and seeded.")
+except Exception as db_err:
+    print(f"[Backend WARNING] Database init deferred: {db_err}")
 
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     print("[Backend] Initializing VitaVerse Phase 2 API...")
     load_model_and_metadata()
+    init_db_and_seed(ALL_ENVIRONMENTS, UPLOADS_DIR)
     yield
     print("[Backend] Shutting down VitaVerse API...")
 
 
 app = FastAPI(
     title="VitaVerse Local API",
-    description="Phase 2 — Dual-Screen Clinician Console + SHAP Explainability",
-    version="2.0.0",
+    description="Phase 2 — Dual-Screen Clinician Console + SHAP Explainability + PostgreSQL",
+    version="2.1.0",
     lifespan=lifespan
 )
 
@@ -246,6 +237,22 @@ class MemoryAudioTogglePayload(BaseModel):
     active: bool
 
 
+class PatientCreatePayload(BaseModel):
+    patient_code: str = Field(..., min_length=2, max_length=32)
+    name: str = Field("Palliative Care Patient", max_length=120)
+    ward: str = Field("Palliative Care VR-3", max_length=120)
+    comfort_preferences: str = Field("Prefers tranquil water & nature scenes.")
+    clinical_notes: str = Field("")
+    set_active: bool = True
+
+
+class PatientUpdatePayload(BaseModel):
+    name: Optional[str] = None
+    ward: Optional[str] = None
+    comfort_preferences: Optional[str] = None
+    clinical_notes: Optional[str] = None
+
+
 # ── Endpoints ──────────────────────────────────────────────────────────────
 
 @app.get("/", summary="API Root & Status")
@@ -257,7 +264,7 @@ async def root(request: Request):
             return FileResponse(dist_index)
     return {
         "project":  "VitaVerse — AI-Driven Personalized VR for Comfort in Palliative Care",
-        "phase":    "Phase 2: Dual-Screen Clinician Console + SHAP Explainability",
+        "phase":    "Phase 2: Dual-Screen Clinician Console + SHAP Explainability + PostgreSQL",
         "status":   "online",
         "model_loaded": app_state["model"] is not None,
         "shap_available": SHAP_AVAILABLE,
@@ -266,6 +273,7 @@ async def root(request: Request):
         "demo_dashboard_url": "/demo",
         "endpoints": {
             "health":   "/health",
+            "patients": "/patients (GET/POST)",
             "predict":  "/predict (POST)",
             "scenarios": "/scenarios (GET)",
             "metadata": "/metadata (GET)",
@@ -302,7 +310,7 @@ async def get_metadata():
     return app_state["metadata"]
 
 
-@app.get("/environments", summary="All 7 Panorama Environments")
+@app.get("/environments", summary="All Panorama Environments")
 async def get_environments():
     return {"environments": ALL_ENVIRONMENTS, "count": len(ALL_ENVIRONMENTS)}
 
@@ -340,39 +348,170 @@ async def get_scenarios():
     }
 
 
-@app.get("/session-log", summary="Session Log")
-async def get_session_log():
-    return {"session_log": session_log, "count": len(session_log)}
+# ── Multi-Patient / Multi-Ward Endpoints ───────────────────────────────────
+
+@app.get("/patients", summary="List Patients & Active Patient")
+async def list_patients(db: Session = Depends(get_db)):
+    active = get_active_patient(db)
+    patients = db.query(Patient).order_by(Patient.id.asc()).all()
+    return {
+        "patients": [serialize_patient(p) for p in patients],
+        "active_patient": serialize_patient(active),
+        "count": len(patients),
+    }
+
+
+@app.post("/patients", summary="Create New Patient Profile")
+async def create_patient(payload: PatientCreatePayload, db: Session = Depends(get_db)):
+    code = payload.patient_code.strip()
+    if not code.startswith("#"):
+        code = f"#{code}"
+    existing = db.query(Patient).filter(Patient.patient_code == code).first()
+    if existing:
+        raise HTTPException(status_code=400, detail=f"Patient '{code}' already exists.")
+
+    if payload.set_active:
+        db.query(Patient).update({Patient.is_active: False})
+
+    patient = Patient(
+        patient_code=code,
+        name=payload.name.strip() or "Palliative Care Patient",
+        ward=payload.ward.strip() or "Palliative Care VR-3",
+        comfort_preferences=payload.comfort_preferences.strip(),
+        clinical_notes=payload.clinical_notes.strip(),
+        is_active=payload.set_active,
+        created_at=datetime.now(),
+    )
+    db.add(patient)
+    db.flush()
+
+    vr_state = ActiveVRState(
+        patient_id=patient.id,
+        scene_name="Pool",
+        comfort_class="calm",
+        scene_file="pool_360.jpg",
+        display_name="Tranquil Pool",
+        photo_url="http://127.0.0.1:8000/static/pool_360.jpg",
+        confidence=0.98,
+        updated_at=datetime.now(),
+    )
+    db.add(vr_state)
+    db.commit()
+    db.refresh(patient)
+
+    return {
+        "status": "success",
+        "patient": serialize_patient(patient),
+        "vr_state": serialize_vr_state(vr_state, patient),
+    }
+
+
+@app.post("/patients/{patient_code}/activate", summary="Switch Active Patient")
+async def activate_patient(patient_code: str, db: Session = Depends(get_db)):
+    code = patient_code if patient_code.startswith("#") else f"#{patient_code}"
+    patient = db.query(Patient).filter(Patient.patient_code == code).first()
+    if not patient:
+        raise HTTPException(status_code=404, detail=f"Patient '{code}' not found.")
+
+    db.query(Patient).update({Patient.is_active: False})
+    patient.is_active = True
+    db.commit()
+    db.refresh(patient)
+
+    active = get_active_patient(db)
+    logs = (
+        db.query(TelemetryLog)
+        .filter(TelemetryLog.patient_id == active.id)
+        .order_by(TelemetryLog.created_at.desc())
+        .limit(20)
+        .all()
+    )
+    logs.reverse()
+
+    return {
+        "status": "success",
+        "active_patient": serialize_patient(active),
+        "vr_state": serialize_vr_state(active.vr_state, active),
+        "memory_audio": serialize_memory_audio(active.vr_state),
+        "session_log": [serialize_log(l) for l in logs],
+    }
+
+
+@app.patch("/patients/{patient_code}", summary="Update Patient Notes & Preferences")
+async def update_patient(patient_code: str, payload: PatientUpdatePayload, db: Session = Depends(get_db)):
+    code = patient_code if patient_code.startswith("#") else f"#{patient_code}"
+    patient = db.query(Patient).filter(Patient.patient_code == code).first()
+    if not patient:
+        raise HTTPException(status_code=404, detail=f"Patient '{code}' not found.")
+
+    if payload.name is not None:
+        patient.name = payload.name.strip()
+    if payload.ward is not None:
+        patient.ward = payload.ward.strip()
+    if payload.comfort_preferences is not None:
+        patient.comfort_preferences = payload.comfort_preferences.strip()
+    if payload.clinical_notes is not None:
+        patient.clinical_notes = payload.clinical_notes.strip()
+
+    db.commit()
+    db.refresh(patient)
+    return {"status": "success", "patient": serialize_patient(patient)}
+
+
+# ── Session Log & VR Sync Endpoints ────────────────────────────────────────
+
+@app.get("/session-log", summary="Session Log (PostgreSQL)")
+async def get_session_log(db: Session = Depends(get_db)):
+    patient = get_active_patient(db)
+    logs = (
+        db.query(TelemetryLog)
+        .filter(TelemetryLog.patient_id == patient.id)
+        .order_by(TelemetryLog.created_at.desc())
+        .limit(20)
+        .all()
+    )
+    logs.reverse()
+    serialized = [serialize_log(entry) for entry in logs]
+    return {"session_log": serialized, "count": len(serialized), "patient_code": patient.patient_code}
 
 
 @app.get("/active-environment", summary="Get Active Scene (polled by Unity VR)")
-async def get_active_environment():
-    return active_environment_state
+async def get_active_environment(db: Session = Depends(get_db)):
+    patient = get_active_patient(db)
+    return serialize_vr_state(patient.vr_state, patient)
 
 
 @app.post("/active-environment", summary="Set Active Scene (called by browser console)")
-async def set_active_environment(payload: SetActiveEnvironmentPayload):
+async def set_active_environment(payload: SetActiveEnvironmentPayload, db: Session = Depends(get_db)):
+    patient = get_active_patient(db)
+    vr = patient.vr_state
     env_info = ALL_ENVIRONMENTS.get(payload.scene_name, {})
     file_name = payload.scene_file or env_info.get("file", "pool_360.jpg")
-    active_environment_state["scene_name"]    = payload.scene_name
-    active_environment_state["comfort_class"] = payload.comfort_class
-    active_environment_state["scene_file"]    = file_name
-    active_environment_state["display_name"]  = payload.display_name or env_info.get("display_name", payload.scene_name)
-    active_environment_state["photo_url"]     = payload.photo_url or f"http://127.0.0.1:8000/static/uploads/{file_name}"
-    active_environment_state["confidence"]    = payload.confidence or 1.0
-    active_environment_state["timestamp"]     = datetime.now().isoformat()
-    return active_environment_state
+
+    vr.scene_name    = payload.scene_name
+    vr.comfort_class = payload.comfort_class
+    vr.scene_file    = file_name
+    vr.display_name  = payload.display_name or env_info.get("display_name", payload.scene_name)
+    vr.photo_url     = payload.photo_url or f"http://127.0.0.1:8000/static/uploads/{file_name}"
+    vr.confidence    = payload.confidence or 1.0
+    vr.updated_at    = datetime.now()
+
+    db.commit()
+    db.refresh(vr)
+    return serialize_vr_state(vr, patient)
 
 
 @app.post("/upload-panorama", summary="Upload Custom 360° Photo for Unity VR")
 async def upload_panorama(
     file: UploadFile = File(...),
     comfort_class: str = Form("calm"),
-    title: Optional[str] = Form(None)
+    title: Optional[str] = Form(None),
+    db: Session = Depends(get_db),
 ):
     """
     Clinician/User uploads an equirectangular 360° photo (.jpg, .jpeg, .png, .exr).
-    Saves it locally, mirrors to Unity Assets/Panoramas folder, and syncs immediately to Unity VR.
+    Saves it locally, mirrors to Unity Assets/Panoramas folder, persists metadata to DB,
+    and syncs immediately to Unity VR.
     """
     ext = os.path.splitext(file.filename)[1].lower()
     if ext not in [".jpg", ".jpeg", ".png", ".exr"]:
@@ -389,12 +528,10 @@ async def upload_panorama(
     timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
     clean_filename = f"custom_{timestamp}_{safe_name}"
 
-    # 1. Save to backend static uploads
     upload_path = os.path.join(UPLOADS_DIR, clean_filename)
     with open(upload_path, "wb") as f:
         f.write(content)
 
-    # 2. Mirror into Unity Assets/Panoramas directory if present
     if os.path.isdir(UNITY_PANORAMA_DIR):
         unity_path = os.path.join(UNITY_PANORAMA_DIR, clean_filename)
         try:
@@ -407,7 +544,6 @@ async def upload_panorama(
     display_title = title.strip() if title and title.strip() else f"Custom: {file.filename}"
     photo_url = f"http://127.0.0.1:8000/static/uploads/{clean_filename}"
 
-    # Register in dynamic ALL_ENVIRONMENTS
     ALL_ENVIRONMENTS[clean_filename] = {
         "comfort_class": comfort_class,
         "file": clean_filename,
@@ -416,14 +552,26 @@ async def upload_panorama(
         "emoji": "📷"
     }
 
-    # Set active environment immediately
-    active_environment_state["scene_name"]    = clean_filename
-    active_environment_state["comfort_class"] = comfort_class
-    active_environment_state["scene_file"]    = clean_filename
-    active_environment_state["display_name"]  = display_title
-    active_environment_state["photo_url"]     = photo_url
-    active_environment_state["confidence"]    = 1.0
-    active_environment_state["timestamp"]     = datetime.now().isoformat()
+    patient = get_active_patient(db)
+    db.add(CustomMedia(
+        patient_id=patient.id,
+        media_type="panorama",
+        file_key=clean_filename,
+        display_name=display_title,
+        comfort_class=comfort_class,
+        file_url=photo_url,
+        created_at=datetime.now(),
+    ))
+
+    vr = patient.vr_state
+    vr.scene_name    = clean_filename
+    vr.comfort_class = comfort_class
+    vr.scene_file    = clean_filename
+    vr.display_name  = display_title
+    vr.photo_url     = photo_url
+    vr.confidence    = 1.0
+    vr.updated_at    = datetime.now()
+    db.commit()
 
     return {
         "status": "success",
@@ -439,13 +587,7 @@ async def upload_panorama(
 
 @app.delete("/custom-panorama/{filename}", summary="Delete Custom 360° Photo")
 @app.post("/delete-panorama/{filename}", summary="Delete Custom 360° Photo")
-async def delete_custom_panorama(filename: str):
-    """
-    Safely deletes a clinician/user uploaded custom 360° photo.
-    Enforces safety check: only files starting with 'custom_' can be deleted.
-    Removes the file from backend storage and Unity Assets, updates the registry,
-    and resets Unity VR back to default Pool if the deleted scene was active.
-    """
+async def delete_custom_panorama(filename: str, db: Session = Depends(get_db)):
     clean_filename = os.path.basename(filename)
     if not clean_filename.startswith("custom_"):
         raise HTTPException(
@@ -453,7 +595,6 @@ async def delete_custom_panorama(filename: str):
             detail="Safety restriction: only custom uploaded panoramas (starting with 'custom_') can be deleted."
         )
 
-    # 1. Remove from backend uploads folder
     upload_file_path = os.path.join(UPLOADS_DIR, clean_filename)
     if os.path.exists(upload_file_path):
         try:
@@ -461,7 +602,6 @@ async def delete_custom_panorama(filename: str):
         except Exception as e:
             print(f"[Delete Error] Backend file: {e}")
 
-    # 2. Remove from Unity Assets/Panoramas folder
     if os.path.isdir(UNITY_PANORAMA_DIR):
         unity_file_path = os.path.join(UNITY_PANORAMA_DIR, clean_filename)
         unity_meta_path = os.path.join(UNITY_PANORAMA_DIR, f"{clean_filename}.meta")
@@ -476,47 +616,48 @@ async def delete_custom_panorama(filename: str):
             except Exception:
                 pass
 
-    # 3. Remove from environment dictionary
     ALL_ENVIRONMENTS.pop(clean_filename, None)
+    db.query(CustomMedia).filter(CustomMedia.file_key == clean_filename).delete()
 
-    # 4. If this scene was currently active in VR, reset to default Pool
+    patient = get_active_patient(db)
+    vr = patient.vr_state
     reset_to_default = False
-    if active_environment_state.get("scene_file") == clean_filename or active_environment_state.get("scene_name") == clean_filename:
+    if vr.scene_file == clean_filename or vr.scene_name == clean_filename:
         pool_info = ALL_ENVIRONMENTS.get("Pool", {})
-        active_environment_state["scene_name"]    = "Pool"
-        active_environment_state["comfort_class"] = "calm"
-        active_environment_state["scene_file"]    = pool_info.get("file", "pool_360.jpg")
-        active_environment_state["display_name"]  = pool_info.get("display_name", "Tranquil Pool")
-        active_environment_state["photo_url"]     = "http://127.0.0.1:8000/static/pool_360.jpg"
-        active_environment_state["confidence"]    = 0.98
-        active_environment_state["timestamp"]     = datetime.now().isoformat()
+        vr.scene_name    = "Pool"
+        vr.comfort_class = "calm"
+        vr.scene_file    = pool_info.get("file", "pool_360.jpg")
+        vr.display_name  = pool_info.get("display_name", "Tranquil Pool")
+        vr.photo_url     = "http://127.0.0.1:8000/static/pool_360.jpg"
+        vr.confidence    = 0.98
+        vr.updated_at    = datetime.now()
         reset_to_default = True
+
+    db.commit()
 
     return {
         "status": "success",
         "message": f"Successfully deleted custom photo '{clean_filename}'.",
         "file": clean_filename,
         "reset_to_default": reset_to_default,
-        "active_scene": active_environment_state["scene_name"]
+        "active_scene": vr.scene_name
     }
 
 
 # ── Memory Audio Therapy Endpoints ─────────────────────────────────────────
 
 @app.get("/memory-audio", summary="Get Memory Audio Therapy state")
-async def get_memory_audio():
-    return memory_audio_state
+async def get_memory_audio(db: Session = Depends(get_db)):
+    patient = get_active_patient(db)
+    return serialize_memory_audio(patient.vr_state)
 
 
 @app.post("/upload-memory-audio", summary="Upload Memory Audio Therapy track")
 async def upload_memory_audio(
     file: UploadFile = File(...),
-    title: Optional[str] = Form(None)
+    title: Optional[str] = Form(None),
+    db: Session = Depends(get_db),
 ):
-    """
-    Clinician/User uploads a personal memory audio file (.mp3, .wav, .ogg, .m4a).
-    Saves locally, mirrors into Unity Assets, and syncs to Unity VR to play across all scenarios.
-    """
     ext = os.path.splitext(file.filename)[1].lower()
     if ext not in [".mp3", ".wav", ".ogg", ".m4a"]:
         raise HTTPException(
@@ -532,12 +673,10 @@ async def upload_memory_audio(
     timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
     clean_filename = f"memory_{timestamp}_{safe_name}"
 
-    # 1. Save in backend static uploads
     upload_path = os.path.join(UPLOADS_DIR, clean_filename)
     with open(upload_path, "wb") as f:
         f.write(content)
 
-    # 2. Mirror into Unity Assets
     if os.path.isdir(UNITY_MEMORY_AUDIO_DIR):
         unity_path = os.path.join(UNITY_MEMORY_AUDIO_DIR, clean_filename)
         try:
@@ -550,15 +689,24 @@ async def upload_memory_audio(
     display_title = title.strip() if title and title.strip() else file.filename
     audio_url = f"http://127.0.0.1:8000/static/uploads/{clean_filename}"
 
-    memory_audio_state["active"]    = True
-    memory_audio_state["filename"]  = clean_filename
-    memory_audio_state["title"]     = display_title
-    memory_audio_state["audio_url"] = audio_url
+    patient = get_active_patient(db)
+    db.add(CustomMedia(
+        patient_id=patient.id,
+        media_type="memory_audio",
+        file_key=clean_filename,
+        display_name=display_title,
+        comfort_class=None,
+        file_url=audio_url,
+        created_at=datetime.now(),
+    ))
 
-    active_environment_state["memory_audio_active"] = True
-    active_environment_state["memory_audio_url"]    = audio_url
-    active_environment_state["memory_audio_title"]  = display_title
-    active_environment_state["timestamp"]           = datetime.now().isoformat()
+    vr = patient.vr_state
+    vr.memory_audio_active   = True
+    vr.memory_audio_filename = clean_filename
+    vr.memory_audio_title    = display_title
+    vr.memory_audio_url      = audio_url
+    vr.updated_at            = datetime.now()
+    db.commit()
 
     return {
         "status": "success",
@@ -571,27 +719,30 @@ async def upload_memory_audio(
 
 
 @app.post("/memory-audio/toggle", summary="Toggle Memory Audio Therapy on/off")
-async def toggle_memory_audio(payload: MemoryAudioTogglePayload):
-    if not memory_audio_state.get("filename"):
+async def toggle_memory_audio(payload: MemoryAudioTogglePayload, db: Session = Depends(get_db)):
+    patient = get_active_patient(db)
+    vr = patient.vr_state
+    if not vr.memory_audio_filename:
         raise HTTPException(status_code=400, detail="No memory audio track has been uploaded.")
 
-    memory_audio_state["active"] = payload.active
-    active_environment_state["memory_audio_active"] = payload.active
-    active_environment_state["timestamp"]           = datetime.now().isoformat()
+    vr.memory_audio_active = payload.active
+    vr.updated_at = datetime.now()
+    db.commit()
 
     return {
         "status": "success",
-        "active": memory_audio_state["active"],
-        "title": memory_audio_state["title"]
+        "active": vr.memory_audio_active,
+        "title": vr.memory_audio_title
     }
 
 
 @app.delete("/memory-audio", summary="Delete Memory Audio Therapy track")
 @app.post("/delete-memory-audio", summary="Delete Memory Audio Therapy track")
-async def delete_memory_audio():
-    clean_filename = memory_audio_state.get("filename", "")
+async def delete_memory_audio(db: Session = Depends(get_db)):
+    patient = get_active_patient(db)
+    vr = patient.vr_state
+    clean_filename = vr.memory_audio_filename or ""
     if clean_filename:
-        # Remove from backend uploads
         upload_file_path = os.path.join(UPLOADS_DIR, clean_filename)
         if os.path.exists(upload_file_path):
             try:
@@ -599,7 +750,6 @@ async def delete_memory_audio():
             except Exception as e:
                 print(f"[Delete Error] Backend audio file: {e}")
 
-        # Remove from Unity Assets
         if os.path.isdir(UNITY_MEMORY_AUDIO_DIR):
             unity_file_path = os.path.join(UNITY_MEMORY_AUDIO_DIR, clean_filename)
             unity_meta_path = os.path.join(UNITY_MEMORY_AUDIO_DIR, f"{clean_filename}.meta")
@@ -614,15 +764,14 @@ async def delete_memory_audio():
                 except Exception:
                     pass
 
-    memory_audio_state["active"]    = False
-    memory_audio_state["filename"]  = ""
-    memory_audio_state["title"]     = ""
-    memory_audio_state["audio_url"] = ""
+        db.query(CustomMedia).filter(CustomMedia.file_key == clean_filename).delete()
 
-    active_environment_state["memory_audio_active"] = False
-    active_environment_state["memory_audio_url"]    = ""
-    active_environment_state["memory_audio_title"]  = ""
-    active_environment_state["timestamp"]           = datetime.now().isoformat()
+    vr.memory_audio_active   = False
+    vr.memory_audio_filename = ""
+    vr.memory_audio_title    = ""
+    vr.memory_audio_url      = ""
+    vr.updated_at            = datetime.now()
+    db.commit()
 
     return {
         "status": "success",
@@ -631,7 +780,7 @@ async def delete_memory_audio():
 
 
 @app.post("/predict", response_model=PredictionResponse, summary="Predict Comfort Level")
-async def predict_comfort(payload: PatientInput):
+async def predict_comfort(payload: PatientInput, db: Session = Depends(get_db)):
     if app_state["model"] is None:
         raise HTTPException(status_code=503, detail="Model not loaded.")
 
@@ -649,7 +798,6 @@ async def predict_comfort(payload: PatientInput):
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"Inference error: {e}")
 
-    # SHAP explanation
     shap_explanation = {"spo2": 0.0, "hr": 0.0, "hrv": 0.0}
     if SHAP_AVAILABLE:
         try:
@@ -674,16 +822,6 @@ async def predict_comfort(payload: PatientInput):
     env_info   = ALL_ENVIRONMENTS.get(scene, ALL_ENVIRONMENTS["Pool"])
     all_scenes_for_class = [k for k, v in ALL_ENVIRONMENTS.items() if v["comfort_class"] == prediction]
 
-    # Update active state for Unity polling
-    active_environment_state["scene_name"]       = scene
-    active_environment_state["comfort_class"]    = prediction
-    active_environment_state["scene_file"]       = env_info["file"]
-    active_environment_state["display_name"]     = env_info["display_name"]
-    active_environment_state["confidence"]       = confidence
-    active_environment_state["shap_explanation"] = shap_explanation
-    active_environment_state["timestamp"]        = datetime.now().isoformat()
-
-    # Safety advisory
     safety_advisory = None
     if payload.spo2 < 92.0:
         safety_advisory = (
@@ -696,23 +834,37 @@ async def predict_comfort(payload: PatientInput):
             "Verify vital signs with clinical staff."
         )
 
-    # Append to session log
     now = datetime.now()
-    log_entry = {
-        "date":          now.strftime("%Y-%m-%d"),
-        "time":          now.strftime("%H:%M:%S"),
-        "timestamp":     now.isoformat(),
-        "spo2":          payload.spo2,
-        "hr":            payload.hr,
-        "hrv":           payload.hrv,
-        "comfort_class": prediction,
-        "scene":         scene,
-        "confidence":    f"{confidence*100:.1f}%",
-        "shap_top":      max(shap_explanation, key=lambda k: abs(shap_explanation[k]))
-    }
-    session_log.append(log_entry)
-    if len(session_log) > 20:
-        session_log.pop(0)
+    shap_top = max(shap_explanation, key=lambda k: abs(shap_explanation[k]))
+
+    patient = get_active_patient(db)
+    vr = patient.vr_state
+    vr.scene_name    = scene
+    vr.comfort_class = prediction
+    vr.scene_file    = env_info["file"]
+    vr.display_name  = env_info["display_name"]
+    vr.confidence    = confidence
+    vr.shap_spo2     = shap_explanation["spo2"]
+    vr.shap_hr       = shap_explanation["hr"]
+    vr.shap_hrv      = shap_explanation["hrv"]
+    vr.updated_at    = now
+
+    db.add(TelemetryLog(
+        patient_id=patient.id,
+        spo2=payload.spo2,
+        hr=payload.hr,
+        hrv=payload.hrv,
+        comfort_class=prediction,
+        confidence=confidence,
+        scene_name=scene,
+        shap_spo2=shap_explanation["spo2"],
+        shap_hr=shap_explanation["hr"],
+        shap_hrv=shap_explanation["hrv"],
+        shap_top=shap_top,
+        safety_advisory=safety_advisory,
+        created_at=now,
+    ))
+    db.commit()
 
     return PredictionResponse(
         comfort_class=prediction,
@@ -725,7 +877,7 @@ async def predict_comfort(payload: PatientInput):
         demo_only=True,
         message="Experimental prediction using synthetic demonstration data.",
         safety_advisory=safety_advisory,
-        timestamp=datetime.now().isoformat()
+        timestamp=now.isoformat()
     )
 
 

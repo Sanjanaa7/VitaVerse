@@ -69,4 +69,9 @@ node_modules/
 frontend/node_modules/
 !frontend/dist/
 
+# Environment & local DB overrides
+.env
+*.db
+*.sqlite3
+
 

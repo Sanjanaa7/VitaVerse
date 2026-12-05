@@ -175,6 +175,20 @@ export default function App() {
   // Session Log
   const [sessionLog, setSessionLog] = useState([]);
 
+  // Multi-Patient Roster (PostgreSQL)
+  const [patients, setPatients] = useState([]);
+  const [activePatient, setActivePatient] = useState({
+    patient_code: '#VV-4029',
+    name: 'Palliative Care Patient',
+    ward: 'Palliative Care VR-3',
+    comfort_preferences: 'Prefers tranquil water & nature scenes; gentle ambient audio.',
+    clinical_notes: '',
+  });
+  const [notesDraft, setNotesDraft] = useState('');
+  const [prefsDraft, setPrefsDraft] = useState('');
+  const [notesSavedMsg, setNotesSavedMsg] = useState('');
+  const [showAddPatient, setShowAddPatient] = useState(false);
+
   // Upload states
   const [uploadFeedback, setUploadFeedback] = useState('');
   const [uploadFeedbackType, setUploadFeedbackType] = useState('');
@@ -421,8 +435,110 @@ export default function App() {
     }
   };
 
+  // ── Load patients from PostgreSQL ──
+  const loadPatients = async () => {
+    try {
+      const res = await fetch('/patients');
+      if (res.ok) {
+        const data = await res.json();
+        setPatients(data.patients || []);
+        if (data.active_patient) {
+          setActivePatient(data.active_patient);
+          setPrefsDraft(data.active_patient.comfort_preferences || '');
+          setNotesDraft(data.active_patient.clinical_notes || '');
+        }
+      }
+    } catch (err) {
+      console.error('Error loading patients:', err);
+    }
+  };
+
+  // ── Switch active patient ──
+  const switchPatient = async (patientCode) => {
+    try {
+      const res = await fetch(`/patients/${encodeURIComponent(patientCode)}/activate`, { method: 'POST' });
+      if (!res.ok) return;
+      const data = await res.json();
+      if (data.active_patient) {
+        setActivePatient(data.active_patient);
+        setPrefsDraft(data.active_patient.comfort_preferences || '');
+        setNotesDraft(data.active_patient.clinical_notes || '');
+      }
+      if (data.vr_state) {
+        setComfortClass(data.vr_state.comfort_class || 'calm');
+        setConfidence(data.vr_state.confidence || 0.98);
+        setActiveSceneName(data.vr_state.scene_name || 'Pool');
+        setActiveDisplayName(data.vr_state.display_name || 'Tranquil Pool');
+        if (data.vr_state.shap_explanation) {
+          setShapValues(data.vr_state.shap_explanation);
+        }
+      }
+      if (data.memory_audio) {
+        setMemoryAudioState(data.memory_audio);
+      }
+      if (data.session_log) {
+        setSessionLog(data.session_log.slice().reverse().slice(0, 15));
+      }
+      await loadPatients();
+    } catch (err) {
+      console.error('Error switching patient:', err);
+    }
+  };
+
+  // ── Create new patient ──
+  const handleCreatePatient = async (e) => {
+    e.preventDefault();
+    const form = e.target;
+    const payload = {
+      patient_code: form.elements['patientCode'].value,
+      name: form.elements['patientName'].value,
+      ward: form.elements['patientWard'].value,
+      comfort_preferences: form.elements['patientPrefs'].value,
+      clinical_notes: form.elements['patientNotes'].value,
+      set_active: true,
+    };
+    try {
+      const res = await fetch('/patients', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
+      });
+      if (!res.ok) {
+        const err = await res.json();
+        alert(err.detail || 'Could not create patient');
+        return;
+      }
+      setShowAddPatient(false);
+      await loadPatients();
+      await loadMemoryAudioState();
+      await refreshLog();
+    } catch (err) {
+      alert('Network error: ' + err.message);
+    }
+  };
+
+  // ── Save clinical notes & comfort preferences ──
+  const handleSavePatientNotes = async () => {
+    try {
+      const res = await fetch(`/patients/${encodeURIComponent(activePatient.patient_code)}`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ comfort_preferences: prefsDraft, clinical_notes: notesDraft }),
+      });
+      if (res.ok) {
+        const data = await res.json();
+        setActivePatient(data.patient);
+        setNotesSavedMsg('Saved to PostgreSQL');
+        setTimeout(() => setNotesSavedMsg(''), 2500);
+      }
+    } catch (err) {
+      console.error('Error saving notes:', err);
+    }
+  };
+
   // ── Startup ──
   useEffect(() => {
+    loadPatients();
     loadEnvironments().then(() => analyze());
     loadMemoryAudioState();
     const logInterval = setInterval(refreshLog, 4000);
@@ -528,8 +644,29 @@ export default function App() {
               </div>
             </div>
             <div className="meta-pills">
-              <div className="meta-pill">Patient: <strong>#VV-4029</strong></div>
-              <div className="meta-pill">Unit: <strong>Palliative Care VR-3</strong></div>
+              <div className="patient-select-pill">
+                <span style={{ color: '#94a3b8' }}>Patient:</span>
+                <select
+                  className="patient-select"
+                  value={activePatient.patient_code}
+                  onChange={(e) => switchPatient(e.target.value)}
+                  title="Switch active patient & ward"
+                >
+                  {patients.length === 0 ? (
+                    <option value={activePatient.patient_code}>{activePatient.patient_code} · {activePatient.name}</option>
+                  ) : (
+                    patients.map((p) => (
+                      <option key={p.patient_code} value={p.patient_code}>
+                        {p.patient_code} · {p.name}
+                      </option>
+                    ))
+                  )}
+                </select>
+              </div>
+              <button type="button" className="btn-add-patient" onClick={() => setShowAddPatient(true)}>
+                + Patient
+              </button>
+              <div className="meta-pill">Unit: <strong>{activePatient.ward}</strong></div>
               <div className="meta-pill" style={{ borderColor: 'rgba(56,189,248,0.35)' }}>
                 <strong style={{ color: '#38bdf8' }}>VR Stream:</strong>{' '}
                 <span style={{ color: '#e2e8f0', fontWeight: 700 }}>{activeDisplayName}</span>
@@ -691,6 +828,48 @@ export default function App() {
 
                   <div style={{ fontSize: '0.72rem', color: 'var(--text-muted)', marginTop: '10px', lineHeight: 1.4 }}>
                     {getShapSummary()}
+                  </div>
+                </div>
+
+                {/* Patient Comfort Preferences & Clinical Notes (PostgreSQL) */}
+                <div className="card">
+                  <div className="card-head" style={{ marginBottom: '8px', paddingBottom: '6px' }}>
+                    <span className="card-title">Patient Profile &amp; Clinical Notes</span>
+                    <span className="card-tag">{activePatient.patient_code}</span>
+                  </div>
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+                    <div>
+                      <label style={{ fontSize: '0.68rem', color: 'var(--text-dim)', fontWeight: 700, textTransform: 'uppercase', display: 'block', marginBottom: '4px' }}>
+                        Comfort Preferences
+                      </label>
+                      <input
+                        type="text"
+                        className="modal-input"
+                        value={prefsDraft}
+                        onChange={(e) => setPrefsDraft(e.target.value)}
+                        placeholder="e.g. Prefers water scenes; avoid bright sunset"
+                      />
+                    </div>
+                    <div>
+                      <label style={{ fontSize: '0.68rem', color: 'var(--text-dim)', fontWeight: 700, textTransform: 'uppercase', display: 'block', marginBottom: '4px' }}>
+                        Clinical Notes
+                      </label>
+                      <textarea
+                        rows={2}
+                        className="notes-textarea"
+                        value={notesDraft}
+                        onChange={(e) => setNotesDraft(e.target.value)}
+                        placeholder="Clinician shift notes for this patient..."
+                      />
+                    </div>
+                    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '10px' }}>
+                      <button type="button" className="btn btn-secondary" style={{ padding: '7px 14px', fontSize: '0.76rem' }} onClick={handleSavePatientNotes}>
+                        Save Patient Notes
+                      </button>
+                      {notesSavedMsg && (
+                        <span style={{ fontSize: '0.74rem', color: '#34d399', fontWeight: 700 }}>✓ {notesSavedMsg}</span>
+                      )}
+                    </div>
                   </div>
                 </div>
               </div>
@@ -890,8 +1069,8 @@ export default function App() {
           <section className={`tab-panel ${activeTab === 'tab-audit' ? 'active' : ''}`}>
             <div className="log-card">
               <div className="card-head" style={{ marginBottom: '8px', paddingBottom: '6px' }}>
-                <span className="card-title">Clinical Telemetry Session Log</span>
-                <span className="card-tag">Real-Time Audit Trail</span>
+                <span className="card-title">Clinical Telemetry Session Log — {activePatient.patient_code}</span>
+                <span className="card-tag">PostgreSQL Audit Trail</span>
               </div>
               <table className="log-table">
                 <thead>
@@ -941,6 +1120,44 @@ export default function App() {
 
         </main>
       </div>
+
+      {/* ── Add Patient Modal ── */}
+      {showAddPatient && (
+        <div className="modal-backdrop" onClick={() => setShowAddPatient(false)}>
+          <div className="modal-card" onClick={(e) => e.stopPropagation()}>
+            <div className="card-head" style={{ marginBottom: '12px' }}>
+              <span className="card-title">Register New Patient / Ward</span>
+              <button type="button" className="btn btn-secondary" style={{ padding: '4px 10px', fontSize: '0.75rem' }} onClick={() => setShowAddPatient(false)}>✕</button>
+            </div>
+            <form onSubmit={handleCreatePatient} style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
+              <div>
+                <label style={{ fontSize: '0.7rem', color: 'var(--text-muted)', fontWeight: 700, display: 'block', marginBottom: '4px' }}>Patient ID / Code</label>
+                <input name="patientCode" className="modal-input" placeholder="#VV-4030" required />
+              </div>
+              <div>
+                <label style={{ fontSize: '0.7rem', color: 'var(--text-muted)', fontWeight: 700, display: 'block', marginBottom: '4px' }}>Patient Name</label>
+                <input name="patientName" className="modal-input" placeholder="e.g. Meera Nair" required />
+              </div>
+              <div>
+                <label style={{ fontSize: '0.7rem', color: 'var(--text-muted)', fontWeight: 700, display: 'block', marginBottom: '4px' }}>Ward / Bed</label>
+                <input name="patientWard" className="modal-input" defaultValue="Palliative Care VR-3" required />
+              </div>
+              <div>
+                <label style={{ fontSize: '0.7rem', color: 'var(--text-muted)', fontWeight: 700, display: 'block', marginBottom: '4px' }}>Comfort Preferences</label>
+                <input name="patientPrefs" className="modal-input" defaultValue="Prefers tranquil water & nature scenes." />
+              </div>
+              <div>
+                <label style={{ fontSize: '0.7rem', color: 'var(--text-muted)', fontWeight: 700, display: 'block', marginBottom: '4px' }}>Clinical Notes</label>
+                <textarea name="patientNotes" rows={2} className="notes-textarea" placeholder="Optional initial notes..." />
+              </div>
+              <div style={{ display: 'flex', gap: '10px', marginTop: '6px' }}>
+                <button type="submit" className="btn btn-primary" style={{ flex: 1 }}>Create &amp; Activate Patient</button>
+                <button type="button" className="btn btn-secondary" onClick={() => setShowAddPatient(false)}>Cancel</button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

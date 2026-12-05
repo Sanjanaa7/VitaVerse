@@ -287,3 +287,33 @@ def test_memory_audio_invalid_format():
     resp = client.post("/upload-memory-audio", files=files, data={"title": "Test"})
     assert resp.status_code == 400
     assert "Unsupported audio format" in resp.json()["detail"]
+
+
+def test_patients_crud_and_switching():
+    """Verify multi-patient roster creation, switching, and clinical notes update."""
+    # 1. List seeded default patient
+    list_resp = client.get("/patients")
+    assert list_resp.status_code == 200
+    assert list_resp.json()["active_patient"]["patient_code"] == "#VV-4029"
+
+    # 2. Create a new patient in another ward
+    create_resp = client.post("/patients", json={
+        "patient_code": "VV-4030",
+        "name": "Meera Nair",
+        "ward": "Palliative Care VR-5",
+        "comfort_preferences": "Prefers Kerala Home",
+        "clinical_notes": "Evening restlessness",
+        "set_active": True,
+    })
+    assert create_resp.status_code == 200
+    assert create_resp.json()["patient"]["patient_code"] == "#VV-4030"
+
+    # 3. Update clinical notes
+    patch_resp = client.patch("/patients/VV-4030", json={"clinical_notes": "Responded well to Pool"})
+    assert patch_resp.status_code == 200
+    assert patch_resp.json()["patient"]["clinical_notes"] == "Responded well to Pool"
+
+    # 4. Switch back to default #VV-4029
+    act_resp = client.post("/patients/VV-4029/activate")
+    assert act_resp.status_code == 200
+    assert act_resp.json()["active_patient"]["patient_code"] == "#VV-4029"
