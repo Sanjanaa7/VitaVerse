@@ -26,98 +26,98 @@ export default function PersonalizedTab({
   };
 
   return (
-    <div className="panel-grid-2col">
+    <div className="personalized-stack">
       {/* Custom 360° Photo Upload Card */}
-      <div className="card">
-        <div className="card-head">
+      <div className="card personalized-card">
+        <div className="card-head" style={{ marginBottom: '12px', paddingBottom: '10px' }}>
           <span className="card-title">Upload Custom 360° Photo</span>
           <span className="card-tag">Patient Horizon</span>
         </div>
-        <form onSubmit={handleUpload} style={{ display: 'flex', flexDirection: 'column', gap: '9px' }}>
+        <form onSubmit={handleUpload} style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
           <div>
             <label style={{ fontSize: '0.7rem', color: 'var(--text-muted)', fontWeight: 700, display: 'block', marginBottom: '4px', textTransform: 'uppercase' }}>
               360° Panorama File (.jpg, .png, .exr):
             </label>
             <input type="file" name="customFile" accept=".jpg,.jpeg,.png,.exr" required
-              style={{ fontSize: '0.74rem', color: '#cbd5e1', width: '100%', padding: '6px', background: 'var(--card-bg)', border: '1px solid var(--card-border)', borderRadius: '5px' }} />
+              style={{ fontSize: '0.74rem', color: 'var(--text-main)', width: '100%', padding: '6px', background: 'var(--input-bg)', border: '1px solid var(--card-border)', borderRadius: '5px' }} />
           </div>
           <div>
             <label style={{ fontSize: '0.7rem', color: 'var(--text-muted)', fontWeight: 700, display: 'block', marginBottom: '4px', textTransform: 'uppercase' }}>
               Environment Label:
             </label>
             <input type="text" name="customTitle" placeholder="e.g. Patient's Garden / Childhood Veranda"
-              style={{ fontSize: '0.75rem', color: '#fff', width: '100%', padding: '7px 9px', background: 'var(--card-bg)', border: '1px solid var(--card-border)', borderRadius: '5px', outline: 'none' }} />
+              style={{ fontSize: '0.75rem', color: 'var(--text-main)', width: '100%', padding: '7px 9px', background: 'var(--input-bg)', border: '1px solid var(--card-border)', borderRadius: '5px', outline: 'none' }} />
           </div>
           <div>
             <label style={{ fontSize: '0.7rem', color: 'var(--text-muted)', fontWeight: 700, display: 'block', marginBottom: '4px', textTransform: 'uppercase' }}>
               Therapeutic Comfort Tier:
             </label>
             <select name="customComfortClass"
-              style={{ fontSize: '0.75rem', color: '#f1f5f9', width: '100%', padding: '7px 9px', background: 'var(--card-bg)', border: '1px solid var(--card-border)', borderRadius: '5px', outline: 'none' }}>
+              style={{ fontSize: '0.75rem', color: 'var(--text-main)', width: '100%', padding: '7px 9px', background: 'var(--input-bg)', border: '1px solid var(--card-border)', borderRadius: '5px', outline: 'none' }}>
               <option value="calm">🟢 Tier 1: Calm / Relaxation</option>
               <option value="adjust">🟡 Tier 2: Adjust / Recalibration</option>
               <option value="support">🟣 Tier 3: Support / Grounded Refuge</option>
             </select>
           </div>
-          <button type="submit" className="btn btn-primary" style={{ marginTop: '4px' }}>Upload &amp; Stream to VR Headset ▶</button>
+          <button type="submit" className="btn btn-primary personalized-submit-btn">Upload &amp; Stream to VR Headset ▶</button>
           {uploadFeedback && (
             <div style={{
               fontSize: '0.72rem', fontWeight: 600, padding: '7px 9px', borderRadius: '4px', textAlign: 'center',
-              background: uploadFeedbackType === 'success' ? 'rgba(16, 185, 129, 0.2)' : uploadFeedbackType === 'error' ? 'rgba(239, 68, 68, 0.2)' : 'rgba(2, 132, 199, 0.2)',
-              color: uploadFeedbackType === 'success' ? '#34d399' : uploadFeedbackType === 'error' ? '#fca5a5' : '#38bdf8',
+              background: uploadFeedbackType === 'success' ? 'var(--calm-bg)' : uploadFeedbackType === 'error' ? 'rgba(239, 68, 68, 0.14)' : 'var(--accent-soft)',
+              color: uploadFeedbackType === 'success' ? 'var(--calm-text)' : uploadFeedbackType === 'error' ? '#dc2626' : 'var(--accent-bright)',
             }}>{uploadFeedback}</div>
           )}
         </form>
       </div>
 
-      {/* Memory Audio Therapy + Browser Waveform Player */}
-      <div className="card">
-        <div className="card-head">
+      {/* Memory Audio Therapy + Browser Waveform Player (Below Photo Upload) */}
+      <div className="card personalized-card">
+        <div className="card-head" style={{ marginBottom: '12px', paddingBottom: '10px' }}>
           <span className="card-title">Memory Audio Therapy</span>
-          <span className="card-tag" style={{ background: 'rgba(217,70,239,0.15)', color: '#e879f9', borderColor: 'rgba(217,70,239,0.3)' }}>Reminiscence Audio</span>
+          <span className="card-tag" style={{ background: 'rgba(162,28,175,0.12)', color: '#a21caf', borderColor: 'rgba(162,28,175,0.3)' }}>Reminiscence Audio</span>
         </div>
-        <div style={{ fontSize: '0.71rem', color: 'var(--text-muted)', lineHeight: 1.35, marginBottom: '8px' }}>
-          Upload a patient's personal voice recording, prayer, or calming music. Preview in browser or stream to the VR headset.
+        <div style={{ fontSize: '0.78rem', color: 'var(--text-muted)', lineHeight: 1.4, marginBottom: '10px' }}>
+          Upload a patient&apos;s personal voice recording, prayer, or calming music. Preview in browser or stream to the VR headset.
         </div>
 
-        <form onSubmit={handleMemoryAudioUpload} style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+        <form onSubmit={handleMemoryAudioUpload} style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
           <div>
             <label style={{ fontSize: '0.68rem', color: 'var(--text-muted)', fontWeight: 700, display: 'block', marginBottom: '3px', textTransform: 'uppercase' }}>
               Audio File (.mp3, .wav, .m4a):
             </label>
             <input type="file" name="memoryAudioFile" accept=".mp3,.wav,.ogg,.m4a" required
-              style={{ fontSize: '0.73rem', color: '#cbd5e1', width: '100%', padding: '5px', background: 'var(--card-bg)', border: '1px solid var(--card-border)', borderRadius: '5px' }} />
+              style={{ fontSize: '0.73rem', color: 'var(--text-main)', width: '100%', padding: '5px', background: 'var(--input-bg)', border: '1px solid var(--card-border)', borderRadius: '5px' }} />
           </div>
           <div>
             <label style={{ fontSize: '0.68rem', color: 'var(--text-muted)', fontWeight: 700, display: 'block', marginBottom: '3px', textTransform: 'uppercase' }}>
               Track Label / Description:
             </label>
             <input type="text" name="memoryAudioTitle" placeholder="e.g. Family Voice / Calming Hymn"
-              style={{ fontSize: '0.73rem', color: '#fff', width: '100%', padding: '6px 8px', background: 'var(--card-bg)', border: '1px solid var(--card-border)', borderRadius: '5px', outline: 'none' }} />
+              style={{ fontSize: '0.73rem', color: 'var(--text-main)', width: '100%', padding: '6px 8px', background: 'var(--input-bg)', border: '1px solid var(--card-border)', borderRadius: '5px', outline: 'none' }} />
           </div>
-          <button type="submit" className="btn" style={{ background: '#a21caf', borderColor: '#c026d3', color: '#fff', fontSize: '0.74rem', padding: '8px', marginTop: '2px' }}>
+          <button type="submit" className="btn personalized-submit-btn" style={{ background: '#a21caf', borderColor: '#c026d3', color: '#fff' }}>
             ♫ Upload &amp; Play Memory Audio
           </button>
         </form>
 
         {/* Active Track Box + Browser Waveform Preview */}
         {memoryAudioState.filename && (
-          <div style={{ marginTop: '10px', padding: '10px', background: 'rgba(162,28,175,0.12)', border: '1px solid rgba(192,38,211,0.3)', borderRadius: '8px' }}>
+          <div className="memory-audio-box">
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '8px' }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
                 <AudioHeadsetIcon />
                 <div>
-                  <div style={{ fontSize: '0.76rem', fontWeight: 700, color: '#f0abfc' }}>{memoryAudioState.title || memoryAudioState.filename}</div>
-                  <div style={{ fontSize: '0.67rem', color: '#d8b4fe' }}>
+                  <div className="memory-audio-title">{memoryAudioState.title || memoryAudioState.filename}</div>
+                  <div className="memory-audio-sub">
                     {memoryAudioState.active ? 'Playing across all VR environments' : 'Muted in VR headset'}
                   </div>
                 </div>
               </div>
               <span style={{
                 fontSize: '0.65rem', padding: '2px 6px', borderRadius: '10px', fontWeight: 700,
-                background: memoryAudioState.active ? 'rgba(34,197,94,0.2)' : 'rgba(148,163,184,0.2)',
-                color: memoryAudioState.active ? '#4ade80' : '#94a3b8',
-                border: `1px solid ${memoryAudioState.active ? 'rgba(34,197,94,0.4)' : 'rgba(148,163,184,0.4)'}`,
+                background: memoryAudioState.active ? 'var(--calm-bg)' : 'var(--pill-bg)',
+                color: memoryAudioState.active ? 'var(--calm-text)' : 'var(--text-muted)',
+                border: `1px solid ${memoryAudioState.active ? 'rgba(34,197,94,0.4)' : 'var(--card-border)'}`,
               }}>{memoryAudioState.active ? 'VR PLAYING' : 'VR MUTED'}</span>
             </div>
 
@@ -140,11 +140,11 @@ export default function PersonalizedTab({
 
             <div style={{ display: 'flex', gap: '6px', marginTop: '8px' }}>
               <button type="button" onClick={toggleMemoryAudio}
-                style={{ flex: 1, fontSize: '0.72rem', padding: '5px 8px', borderRadius: '4px', fontWeight: 600, cursor: 'pointer', background: '#334155', color: '#fff', border: '1px solid #475569' }}>
+                style={{ flex: 1, fontSize: '0.72rem', padding: '5px 8px', borderRadius: '4px', fontWeight: 600, cursor: 'pointer', background: 'var(--pill-bg)', color: 'var(--text-main)', border: '1px solid var(--card-border)' }}>
                 {memoryAudioState.active ? '⏸ Mute in VR' : '▶ Play in VR'}
               </button>
               <button type="button" onClick={deleteMemoryAudio}
-                style={{ fontSize: '0.72rem', padding: '5px 8px', borderRadius: '4px', fontWeight: 600, cursor: 'pointer', background: 'rgba(239,68,68,0.15)', color: '#f87171', border: '1px solid rgba(239,68,68,0.35)' }} title="Delete memory audio track">
+                style={{ fontSize: '0.72rem', padding: '5px 8px', borderRadius: '4px', fontWeight: 600, cursor: 'pointer', background: 'rgba(239,68,68,0.12)', color: '#dc2626', border: '1px solid rgba(239,68,68,0.35)' }} title="Delete memory audio track">
                 ✕ Delete
               </button>
             </div>
@@ -154,8 +154,8 @@ export default function PersonalizedTab({
         {audioFeedback && (
           <div style={{
             fontSize: '0.72rem', fontWeight: 600, padding: '6px 8px', borderRadius: '4px', textAlign: 'center', marginTop: '6px',
-            background: audioFeedbackType === 'success' ? 'rgba(16, 185, 129, 0.2)' : audioFeedbackType === 'error' ? 'rgba(239, 68, 68, 0.15)' : 'rgba(162, 28, 175, 0.2)',
-            color: audioFeedbackType === 'success' ? '#34d399' : audioFeedbackType === 'error' ? '#fca5a5' : '#e879f9',
+            background: audioFeedbackType === 'success' ? 'var(--calm-bg)' : audioFeedbackType === 'error' ? 'rgba(239, 68, 68, 0.14)' : 'rgba(162, 28, 175, 0.14)',
+            color: audioFeedbackType === 'success' ? 'var(--calm-text)' : audioFeedbackType === 'error' ? '#dc2626' : '#a21caf',
           }}>{audioFeedback}</div>
         )}
       </div>

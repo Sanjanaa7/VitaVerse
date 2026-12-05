@@ -12,63 +12,64 @@ const envAudioMap = {
 };
 
 function Panorama360Preview({ previewEnv }) {
-  const [panX, setPanX] = useState(50);
+  const [panPx, setPanPx] = useState(0);
   const [dragging, setDragging] = useState(false);
   const [startX, setStartX] = useState(0);
 
   if (!previewEnv) return null;
-  const isCustom = previewEnv.key?.startsWith('custom_') || previewEnv.file?.startsWith('custom_');
-  const isWebImage = /\.(jpg|jpeg|png)$/i.test(previewEnv.file || '');
-  const imgUrl = isCustom ? `/static/uploads/${previewEnv.file}` : `/panoramas/${previewEnv.file}`;
+  const file = previewEnv.file || '';
+  const isCustom = previewEnv.key?.startsWith('custom_') || file.startsWith('custom_');
+  const isExr = /\.exr$/i.test(file);
 
-  const fallbackGradients = {
-    BlueLagoon: 'linear-gradient(90deg, #0c4a6e 0%, #0284c7 30%, #2dd4bf 55%, #0369a1 80%, #0c4a6e 100%)',
-    MistyPines: 'linear-gradient(90deg, #064e3b 0%, #1e293b 35%, #10b981 60%, #0f172a 85%, #064e3b 100%)',
-    NightSky: 'linear-gradient(90deg, #020617 0%, #1e1b4b 35%, #312e81 55%, #0f172a 80%, #020617 100%)',
-    SunsetFire: 'linear-gradient(90deg, #451a03 0%, #ea580c 30%, #f59e0b 55%, #7c2d12 80%, #451a03 100%)',
-    calm: 'linear-gradient(90deg, #0c4a6e 0%, #0284c7 50%, #0c4a6e 100%)',
-    adjust: 'linear-gradient(90deg, #78350f 0%, #d97706 50%, #78350f 100%)',
-    support: 'linear-gradient(90deg, #1e1b4b 0%, #4c1d95 50%, #1e1b4b 100%)',
-  };
+  const imgUrl = isCustom
+    ? `/static/uploads/${file}`
+    : isExr
+      ? `/static/previews/${file.replace(/\.exr$/i, '.jpg')}`
+      : `/panoramas/${file}`;
 
-  const bgStyle = isWebImage
-    ? { backgroundImage: `url(${imgUrl})`, backgroundPosition: `${panX}% 50%` }
-    : {
-        backgroundImage: fallbackGradients[previewEnv.key] || fallbackGradients[previewEnv.comfort_class] || fallbackGradients.calm,
-        backgroundPosition: `${panX}% 50%`,
-      };
+  const compassDeg = Math.round(((((-panPx) / 4) % 360) + 360) % 360);
 
   return (
     <div className="card">
       <div className="card-head" style={{ marginBottom: '8px' }}>
         <span className="card-title">360° Browser Panorama Preview — {previewEnv.display_name}</span>
-        <span className="card-tag">Drag to Pan · {Math.round((panX / 100) * 360)}°</span>
+        <span className="card-tag">Drag to Pan 360° · {compassDeg}°</span>
       </div>
       <div
         className="pano-preview-box"
-        style={bgStyle}
-        onMouseDown={(e) => { setDragging(true); setStartX(e.clientX); }}
+        style={{
+          backgroundImage: `url(${imgUrl})`,
+          backgroundPosition: `${panPx}px 50%`,
+        }}
+        onMouseDown={(e) => {
+          e.preventDefault();
+          setDragging(true);
+          setStartX(e.clientX);
+        }}
         onMouseUp={() => setDragging(false)}
         onMouseLeave={() => setDragging(false)}
         onMouseMove={(e) => {
           if (!dragging) return;
           const dx = e.clientX - startX;
           setStartX(e.clientX);
-          setPanX((p) => (p - dx * 0.25 + 100) % 100);
+          setPanPx((p) => p + dx * 1.4);
         }}
-        onTouchStart={(e) => { setDragging(true); setStartX(e.touches[0].clientX); }}
+        onTouchStart={(e) => {
+          setDragging(true);
+          setStartX(e.touches[0].clientX);
+        }}
         onTouchEnd={() => setDragging(false)}
         onTouchMove={(e) => {
           if (!dragging) return;
           const dx = e.touches[0].clientX - startX;
           setStartX(e.touches[0].clientX);
-          setPanX((p) => (p - dx * 0.25 + 100) % 100);
+          setPanPx((p) => p + dx * 1.4);
         }}
       >
         <div className="pano-overlay">
           <div style={{ fontWeight: 800, fontSize: '0.95rem' }}>{previewEnv.emoji} {previewEnv.display_name}</div>
           <div style={{ fontSize: '0.74rem', color: '#cbd5e1' }}>
-            {previewEnv.description} {isWebImage ? '(Live 360° Texture)' : `(HDR .exr — rendered natively in Unity VR)`}
+            {previewEnv.description} · Click and drag horizontally to pan 360°
           </div>
         </div>
       </div>
@@ -96,7 +97,7 @@ function EnvCard({ env, activeSceneName, memoryAudioState, onStream, onDelete, o
         </div>
         <div className="env-desc">{env.description}</div>
         {showSound && (
-          <div style={{ fontSize: '0.74rem', color: '#38bdf8', marginTop: '6px', display: 'inline-flex', alignItems: 'center', gap: '6px', fontWeight: 600, background: 'rgba(56,189,248,0.12)', padding: '3px 8px', borderRadius: '5px', border: '1px solid rgba(56,189,248,0.25)' }}>
+          <div style={{ fontSize: '0.74rem', color: 'var(--accent-bright)', marginTop: '6px', display: 'inline-flex', alignItems: 'center', gap: '6px', fontWeight: 600, background: 'var(--accent-soft)', padding: '3px 8px', borderRadius: '5px', border: '1px solid var(--accent-border)' }}>
             <AudioSpeakerIcon /> <span>{audioText}</span>
           </div>
         )}
@@ -180,19 +181,41 @@ export default function ScenariosTab({
               Record 2+ vital assessments across scenes to rank which environments calm this patient best.
             </div>
           ) : (
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
-              {effectivenessList.slice(0, 4).map((item, idx) => (
-                <div key={item.scene} className="eff-row">
-                  <div>
-                    <strong style={{ color: '#f8fafc', fontSize: '0.84rem' }}>#{idx + 1} {item.scene}</strong>
-                    <div style={{ fontSize: '0.72rem', color: 'var(--text-muted)' }}>
-                      Avg ΔHR: {item.avg_hr_delta > 0 ? `+${item.avg_hr_delta}` : item.avg_hr_delta} bpm ·
-                      Avg ΔHRV: {item.avg_hrv_delta > 0 ? `+${item.avg_hrv_delta}` : item.avg_hrv_delta} ms
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
+              {effectivenessList.slice(0, 4).map((item, idx) => {
+                const score = Math.max(0, Math.min(100, Number(item.effectiveness_score || 0)));
+                const hrDelta = Number(item.avg_hr_delta || 0);
+                const hrvDelta = Number(item.avg_hrv_delta || 0);
+                const barColor = score >= 70 ? '#059669' : score >= 45 ? '#0284c7' : '#d97706';
+                const tierBadge = score >= 70 ? 'Best Calming' : score >= 45 ? 'Helpful' : 'Mild';
+                return (
+                  <div key={item.scene} className="eff-row-card">
+                    <div className="eff-row-top">
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                        <span className="eff-rank-badge">#{idx + 1}</span>
+                        <strong style={{ color: 'var(--text-main)', fontSize: '0.86rem' }}>{item.scene}</strong>
+                        <span className="eff-tier-mini" style={{ color: barColor, borderColor: `${barColor}55` }}>
+                          {tierBadge}
+                        </span>
+                      </div>
+                      <span className="eff-score-pill" style={{ color: barColor, borderColor: `${barColor}66`, background: `${barColor}18` }}>
+                        {score}/100
+                      </span>
+                    </div>
+                    <div className="eff-bar-track">
+                      <div className="eff-bar-fill" style={{ width: `${score}%`, background: barColor }} />
+                    </div>
+                    <div className="eff-metrics-line">
+                      <span style={{ color: hrDelta <= 0 ? 'var(--calm-text)' : 'var(--adjust-text)' }}>
+                        Pulse: {hrDelta <= 0 ? `↓ ${Math.abs(hrDelta)} bpm slower` : `↑ +${hrDelta} bpm`}
+                      </span>
+                      <span style={{ color: hrvDelta >= 0 ? 'var(--calm-text)' : 'var(--adjust-text)' }}>
+                        Relaxation (HRV): {hrvDelta >= 0 ? `↑ +${hrvDelta} ms calmer` : `↓ ${hrvDelta} ms`}
+                      </span>
                     </div>
                   </div>
-                  <span className="eff-score-pill">{item.effectiveness_score}/100</span>
-                </div>
-              ))}
+                );
+              })}
             </div>
           )}
         </div>

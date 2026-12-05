@@ -1,0 +1,1090 @@
+{
+  "info": {
+    "_postman_id": "a7b4f18e-4c19-4c7e-9c2a-8b9f1c202601",
+    "name": "VitaVerse — AI-Driven VR Palliative Care API",
+    "description": "Complete Postman v2.1 API & Automated Test Collection for the VitaVerse FastAPI backend (http://127.0.0.1:8000).\n\nIncludes 27 requests with automated pm.test() assertions across 5 folders:\n1. System & Health checks\n2. Adaptive ML Inference, SHAP Waterfall & Bounds Validation (422)\n3. Multi-Patient PostgreSQL Roster, Baseline Update & Effectiveness\n4. Unity VR Scene Sync, Emergency Fade & PDF/CSV Report Export\n5. Custom 360 Panorama, Delete Safety Guard (400) & Memory Audio Therapy\n\nNote: Live WebSocket push sync is also available at ws://127.0.0.1:8000/ws/vr-sync (use Postman WebSocket Request).",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://127.0.0.1:8000",
+      "type": "string"
+    },
+    {
+      "key": "patientCode",
+      "value": "VV-4029",
+      "type": "string"
+    },
+    {
+      "key": "testPatientCode",
+      "value": "VV-9099",
+      "type": "string"
+    },
+    {
+      "key": "customFilename",
+      "value": "custom_20261205_000000_sample.jpg",
+      "type": "string"
+    }
+  ],
+  "event": [
+    {
+      "listen": "test",
+      "script": {
+        "type": "text/javascript",
+        "exec": [
+          "pm.test('Response time is acceptable (< 3000ms)', function () {",
+          "    pm.expect(pm.response.responseTime).to.be.below(3000);",
+          "});"
+        ]
+      }
+    }
+  ],
+  "item": [
+    {
+      "name": "1. System & Health",
+      "item": [
+        {
+          "name": "API Root & Status",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                ""
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 200', function () { pm.response.to.have.status(200); });",
+                  "pm.test('Service is online and ML model is loaded', function () {",
+                  "    const json = pm.response.json();",
+                  "    pm.expect(json.status).to.eql('online');",
+                  "    pm.expect(json.model_loaded).to.be.true;",
+                  "    pm.expect(json.environments).to.be.at.least(7);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Readiness Check (/health)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/health",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "health"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 200', function () { pm.response.to.have.status(200); });",
+                  "pm.test('Backend reports healthy RandomForest model', function () {",
+                  "    const json = pm.response.json();",
+                  "    pm.expect(json.status).to.eql('healthy');",
+                  "    pm.expect(json.model_loaded).to.be.true;",
+                  "    pm.expect(json.model_type).to.eql('RandomForestClassifier');",
+                  "    pm.expect(json.features).to.eql(['spo2', 'hr', 'hrv']);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Model Training Metadata (/metadata)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/metadata",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "metadata"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 200', function () { pm.response.to.have.status(200); });",
+                  "pm.test('Metadata contains accuracy > 90% and 3 comfort classes', function () {",
+                  "    const json = pm.response.json();",
+                  "    pm.expect(json.metrics.accuracy).to.be.above(0.90);",
+                  "    pm.expect(json.classes).to.include.members(['calm', 'adjust', 'support']);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Simulated Clinical Scenarios (/scenarios)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/scenarios",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "scenarios"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 200', function () { pm.response.to.have.status(200); });",
+                  "pm.test('Returns 3 simulated demonstration scenarios', function () {",
+                  "    const json = pm.response.json();",
+                  "    pm.expect(json.scenarios).to.be.an('array').with.lengthOf(3);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "All 360° VR Environments (/environments)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/environments",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "environments"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 200', function () { pm.response.to.have.status(200); });",
+                  "pm.test('Returns all 7 built-in therapeutic environments', function () {",
+                  "    const json = pm.response.json();",
+                  "    pm.expect(json.count).to.be.at.least(7);",
+                  "    pm.expect(json.environments).to.have.property('Pool');",
+                  "    pm.expect(json.environments).to.have.property('Home');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "2. ML Inference, SHAP & Validation",
+      "item": [
+        {
+          "name": "Predict Comfort — CALM (Tier 1)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/predict",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "predict"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"spo2\": 98.0,\n  \"hr\": 68,\n  \"hrv\": 75\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 200', function () { pm.response.to.have.status(200); });",
+                  "pm.test('Classifies as CALM with no safety alert', function () {",
+                  "    const json = pm.response.json();",
+                  "    pm.expect(json.comfort_class).to.eql('calm');",
+                  "    pm.expect(json.confidence).to.be.above(0.5);",
+                  "    pm.expect(json.safety_advisory).to.be.null;",
+                  "});",
+                  "pm.test('Includes SHAP explanation and directional waterfall', function () {",
+                  "    const json = pm.response.json();",
+                  "    pm.expect(json.shap_explanation).to.have.all.keys('spo2', 'hr', 'hrv');",
+                  "    pm.expect(json.shap_waterfall).to.be.an('array').with.lengthOf(3);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Predict Comfort — ADJUST (Tier 2)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/predict",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "predict"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"spo2\": 94.5,\n  \"hr\": 88,\n  \"hrv\": 38\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 200', function () { pm.response.to.have.status(200); });",
+                  "pm.test('Classifies as ADJUST with scene & probabilities', function () {",
+                  "    const json = pm.response.json();",
+                  "    pm.expect(json.comfort_class).to.eql('adjust');",
+                  "    pm.expect(json.probabilities).to.be.an('object');",
+                  "    pm.expect(json.scene).to.be.a('string').and.not.empty;",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Predict Comfort — SUPPORT + Safety Alert (Tier 3)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/predict",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "predict"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"spo2\": 90.0,\n  \"hr\": 112,\n  \"hrv\": 19\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 200', function () { pm.response.to.have.status(200); });",
+                  "pm.test('Classifies as SUPPORT and triggers SpO2 < 92% alert', function () {",
+                  "    const json = pm.response.json();",
+                  "    pm.expect(json.comfort_class).to.eql('support');",
+                  "    pm.expect(json.safety_advisory).to.be.a('string').and.include('SAFETY ALERT');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Validation Error — Out-of-Bounds SpO2 (422)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/predict",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "predict"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"spo2\": 150.0,\n  \"hr\": 72,\n  \"hrv\": 65\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Rejects physiologically impossible SpO2 with HTTP 422', function () {",
+                  "    pm.response.to.have.status(422);",
+                  "    const json = pm.response.json();",
+                  "    pm.expect(json.detail).to.be.an('array').and.not.empty;",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "3. Patient Roster & Adaptive Baseline (PostgreSQL)",
+      "item": [
+        {
+          "name": "List Patients & Active Patient",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/patients",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "patients"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 200', function () { pm.response.to.have.status(200); });",
+                  "pm.test('Returns patient list and active patient profile', function () {",
+                  "    const json = pm.response.json();",
+                  "    pm.expect(json.patients).to.be.an('array').and.not.empty;",
+                  "    pm.expect(json.active_patient).to.have.property('patient_code');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Create New Patient Profile",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/patients",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "patients"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"patient_code\": \"#{{testPatientCode}}\",\n  \"name\": \"Meera Nair\",\n  \"ward\": \"Palliative Care VR-4\",\n  \"comfort_preferences\": \"COPD baseline; prefers calm water & forest views.\",\n  \"clinical_notes\": \"Automated Postman test patient onboarding.\",\n  \"baseline_spo2\": 92.0,\n  \"baseline_hr\": 78.0,\n  \"baseline_hrv\": 52.0,\n  \"set_active\": true\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const suffix = Date.now().toString().slice(-5);",
+                  "pm.collectionVariables.set('testPatientCode', 'VV-T' + suffix);"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 200', function () { pm.response.to.have.status(200); });",
+                  "pm.test('Creates patient with default Tranquil Pool VR state', function () {",
+                  "    const json = pm.response.json();",
+                  "    pm.expect(json.status).to.eql('success');",
+                  "    pm.expect(json.patient.baseline_spo2).to.eql(92.0);",
+                  "    pm.expect(json.vr_state.scene_name).to.eql('Pool');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Switch Active Patient (Restore #VV-4029)",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/patients/{{patientCode}}/activate",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "patients",
+                "{{patientCode}}",
+                "activate"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 200', function () { pm.response.to.have.status(200); });",
+                  "pm.test('Activates target patient and returns VR state & logs', function () {",
+                  "    const json = pm.response.json();",
+                  "    pm.expect(json.status).to.eql('success');",
+                  "    pm.expect(json.active_patient.patient_code).to.eql('#' + pm.collectionVariables.get('patientCode'));",
+                  "    pm.expect(json.vr_state).to.be.an('object');",
+                  "    pm.expect(json.session_log).to.be.an('array');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Update Patient Notes, Preferences & Baseline",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/patients/{{patientCode}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "patients",
+                "{{patientCode}}"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"comfort_preferences\": \"Prefers Tranquil Pool and Kerala Home scenes.\",\n  \"clinical_notes\": \"HR settled calmly during evening VR session.\",\n  \"baseline_spo2\": 98.0,\n  \"baseline_hr\": 72.0,\n  \"baseline_hrv\": 65.0\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 200', function () { pm.response.to.have.status(200); });",
+                  "pm.test('Persists updated baseline and clinical notes', function () {",
+                  "    const json = pm.response.json();",
+                  "    pm.expect(json.status).to.eql('success');",
+                  "    pm.expect(json.patient.baseline_spo2).to.eql(98.0);",
+                  "    pm.expect(json.patient.clinical_notes).to.include('evening VR session');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Before vs After VR Scene Effectiveness Ranking",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/patients/{{patientCode}}/effectiveness",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "patients",
+                "{{patientCode}}",
+                "effectiveness"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 200', function () { pm.response.to.have.status(200); });",
+                  "pm.test('Returns per-patient scene effectiveness array', function () {",
+                  "    const json = pm.response.json();",
+                  "    pm.expect(json.patient_code).to.eql('#' + pm.collectionVariables.get('patientCode'));",
+                  "    pm.expect(json.effectiveness).to.be.an('array');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "4. VR Sync, Emergency & Clinical Reports",
+      "item": [
+        {
+          "name": "Get Active VR Environment (Unity Poll)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/active-environment",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "active-environment"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 200', function () { pm.response.to.have.status(200); });",
+                  "pm.test('Returns current VR scene state for Unity polling', function () {",
+                  "    const json = pm.response.json();",
+                  "    pm.expect(json.scene_name).to.be.a('string').and.not.empty;",
+                  "    pm.expect(json.comfort_class).to.be.oneOf(['calm', 'adjust', 'support']);",
+                  "    pm.expect(json.photo_url).to.be.a('string');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Remote Override Active VR Environment",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/active-environment",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "active-environment"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"scene_name\": \"BlueLagoon\",\n  \"comfort_class\": \"calm\",\n  \"scene_file\": \"blue_lagoon_4k.exr\",\n  \"display_name\": \"Blue Lagoon Cove\",\n  \"confidence\": 1.0\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 200', function () { pm.response.to.have.status(200); });",
+                  "pm.test('Overrides active scene to BlueLagoon', function () {",
+                  "    const json = pm.response.json();",
+                  "    pm.expect(json.scene_name).to.eql('BlueLagoon');",
+                  "    pm.expect(json.comfort_class).to.eql('calm');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Emergency Fade to Calming Sanctuary",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/emergency-exit",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "emergency-exit"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 200', function () { pm.response.to.have.status(200); });",
+                  "pm.test('Switches VR to Home sanctuary and mutes Memory Audio', function () {",
+                  "    const json = pm.response.json();",
+                  "    pm.expect(json.status).to.eql('success');",
+                  "    pm.expect(json.vr_state.scene_name).to.eql('Home');",
+                  "    pm.expect(json.vr_state.memory_audio_active).to.be.false;",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Get Patient Telemetry Session Log",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/session-log",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "session-log"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 200', function () { pm.response.to.have.status(200); });",
+                  "pm.test('Returns session_log array with vital entries', function () {",
+                  "    const json = pm.response.json();",
+                  "    pm.expect(json.session_log).to.be.an('array').and.not.empty;",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Export Clinical Shift Report (PDF)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/reports/{{patientCode}}/pdf",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "reports",
+                "{{patientCode}}",
+                "pdf"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 200', function () { pm.response.to.have.status(200); });",
+                  "pm.test('Returns valid PDF document', function () {",
+                  "    pm.expect(pm.response.headers.get('Content-Type')).to.include('application/pdf');",
+                  "    pm.expect(pm.response.text()).to.match(/^%PDF/);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Export Clinical Telemetry Log (CSV)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/reports/{{patientCode}}/csv",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "reports",
+                "{{patientCode}}",
+                "csv"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 200', function () { pm.response.to.have.status(200); });",
+                  "pm.test('Returns valid CSV with expected clinical columns', function () {",
+                  "    pm.expect(pm.response.headers.get('Content-Type')).to.include('text/csv');",
+                  "    const body = pm.response.text();",
+                  "    pm.expect(body).to.include('Patient Code,Name,Ward,Timestamp,SpO2 (%)');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "5. Custom 360° Media & Memory Audio Therapy",
+      "item": [
+        {
+          "name": "Upload Custom 360° Panorama",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/upload-panorama",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "upload-panorama"
+              ]
+            },
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "file",
+                  "type": "file",
+                  "src": ""
+                },
+                {
+                  "key": "comfort_class",
+                  "value": "calm",
+                  "type": "text"
+                },
+                {
+                  "key": "title",
+                  "value": "Patient Garden Veranda",
+                  "type": "text"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Uploads panorama (200) or rejects empty headless form (400/422)', function () {",
+                  "    pm.expect([200, 400, 422]).to.include(pm.response.code);",
+                  "    if (pm.response.code === 200) {",
+                  "        const json = pm.response.json();",
+                  "        pm.expect(json.status).to.eql('success');",
+                  "        pm.collectionVariables.set('customFilename', json.file);",
+                  "    } else {",
+                  "        pm.expect(pm.response.json()).to.have.property('detail');",
+                  "    }",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Delete Custom 360° Panorama",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/custom-panorama/{{customFilename}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "custom-panorama",
+                "{{customFilename}}"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Deletes uploaded panorama (200) or reports missing placeholder (404)', function () {",
+                  "    pm.expect([200, 404]).to.include(pm.response.code);",
+                  "    if (pm.response.code === 200) {",
+                  "        pm.expect(pm.response.json().status).to.eql('success');",
+                  "    }",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Safety Guard — Built-in Panorama Cannot Be Deleted (400)",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/custom-panorama/pool_360.jpg",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "custom-panorama",
+                "pool_360.jpg"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Protects built-in panoramas with HTTP 400 safety restriction', function () {",
+                  "    pm.response.to.have.status(400);",
+                  "    const json = pm.response.json();",
+                  "    pm.expect(json.detail).to.include('Safety restriction');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Get Memory Audio State",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/memory-audio",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "memory-audio"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 200', function () { pm.response.to.have.status(200); });",
+                  "pm.test('Returns memory audio state structure', function () {",
+                  "    const json = pm.response.json();",
+                  "    pm.expect(json.active).to.be.a('boolean');",
+                  "    pm.expect(json.filename).to.be.a('string');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Upload Memory Audio Track",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/upload-memory-audio",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "upload-memory-audio"
+              ]
+            },
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "file",
+                  "type": "file",
+                  "src": ""
+                },
+                {
+                  "key": "title",
+                  "value": "Family Voice Blessing",
+                  "type": "text"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Uploads memory audio (200) or rejects empty headless form (400/422)', function () {",
+                  "    pm.expect([200, 400, 422]).to.include(pm.response.code);",
+                  "    if (pm.response.code === 200) {",
+                  "        const json = pm.response.json();",
+                  "        pm.expect(json.status).to.eql('success');",
+                  "        pm.expect(json.active).to.be.true;",
+                  "    } else {",
+                  "        pm.expect(pm.response.json()).to.have.property('detail');",
+                  "    }",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Toggle Memory Audio On / Off",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/memory-audio/toggle",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "memory-audio",
+                "toggle"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"active\": false\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Toggles active track (200) or cleanly rejects when no track uploaded (400)', function () {",
+                  "    pm.expect([200, 400]).to.include(pm.response.code);",
+                  "    const json = pm.response.json();",
+                  "    if (pm.response.code === 200) {",
+                  "        pm.expect(json.active).to.be.false;",
+                  "    } else {",
+                  "        pm.expect(json.detail).to.include('No memory audio track');",
+                  "    }",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Delete Memory Audio Track",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/memory-audio",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "memory-audio"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 200', function () { pm.response.to.have.status(200); });",
+                  "pm.test('Clears memory audio state cleanly', function () {",
+                  "    const json = pm.response.json();",
+                  "    pm.expect(json.status).to.eql('success');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

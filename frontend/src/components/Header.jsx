@@ -11,6 +11,8 @@ export default function Header({
   chimeEnabled,
   setChimeEnabled,
   onEmergencyExit,
+  theme,
+  toggleTheme,
 }) {
   return (
     <header className="hospital-header">
@@ -22,7 +24,7 @@ export default function Header({
       </div>
       <div className="meta-pills">
         <div className="patient-select-pill">
-          <span style={{ color: '#94a3b8' }}>Patient:</span>
+          <span className="pill-sub-label">Patient:</span>
           <select
             className="patient-select"
             value={activePatient.patient_code}
@@ -44,10 +46,18 @@ export default function Header({
           + Patient
         </button>
         <div className="meta-pill">Unit: <strong>{activePatient.ward}</strong></div>
-        <div className="meta-pill" style={{ borderColor: 'rgba(56,189,248,0.35)' }}>
-          <strong style={{ color: '#38bdf8' }}>VR Stream:</strong>{' '}
-          <span style={{ color: '#e2e8f0', fontWeight: 700 }}>{activeDisplayName}</span>
+        <div className="meta-pill vr-stream-pill">
+          <strong className="vr-stream-label">VR Stream:</strong>{' '}
+          <span className="vr-stream-value">{activeDisplayName}</span>
         </div>
+        <button
+          type="button"
+          className="btn-theme-toggle"
+          onClick={toggleTheme}
+          title={theme === 'light' ? 'Switch to Calm Sage Dark Mode (for night shifts)' : 'Switch to Daylight Medical Light Mode'}
+        >
+          {theme === 'light' ? '🌙 Dark' : '☀️ Light'}
+        </button>
         <button
           type="button"
           className="btn-chime-toggle"

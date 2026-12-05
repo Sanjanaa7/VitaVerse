@@ -27,6 +27,22 @@ const tabTitles = {
 
 export default function App() {
   const [activeTab, setActiveTab] = useState('tab-telemetry');
+  const [theme, setTheme] = useState(() => {
+    try {
+      return localStorage.getItem('vitaverse-theme') || 'light';
+    } catch (e) {
+      return 'light';
+    }
+  });
+
+  useEffect(() => {
+    document.documentElement.setAttribute('data-theme', theme);
+    try {
+      localStorage.setItem('vitaverse-theme', theme);
+    } catch (e) {}
+  }, [theme]);
+
+  const toggleTheme = () => setTheme((prev) => (prev === 'light' ? 'dark' : 'light'));
 
   // Vitals
   const [spo2, setSpo2] = useState(98.0);
@@ -500,6 +516,8 @@ export default function App() {
             chimeEnabled={chimeEnabled}
             setChimeEnabled={setChimeEnabled}
             onEmergencyExit={handleEmergencyExit}
+            theme={theme}
+            toggleTheme={toggleTheme}
           />
 
           <section className={`tab-panel ${activeTab === 'tab-telemetry' ? 'active' : ''}`}>

@@ -50,15 +50,15 @@ export default function AuditLogTab({ activePatient, sessionLog }) {
               const entryDate = entry.date || (entry.timestamp ? entry.timestamp.split('T')[0] : new Date().toISOString().split('T')[0]);
               return (
                 <tr key={idx}>
-                  <td style={{ color: '#94a3b8', fontWeight: 600, fontFamily: 'monospace', fontSize: '0.75rem' }}>{entryDate}</td>
-                  <td style={{ color: '#cbd5e1', fontWeight: 700, fontFamily: 'monospace', fontSize: '0.75rem' }}>{entry.time}</td>
-                  <td><strong style={{ color: '#38bdf8' }}>{entry.spo2}%</strong></td>
-                  <td><strong style={{ color: '#fb7185' }}>{entry.hr} bpm</strong></td>
-                  <td><strong style={{ color: '#34d399' }}>{entry.hrv} ms</strong></td>
+                  <td style={{ color: 'var(--text-dim)', fontWeight: 600, fontFamily: 'monospace', fontSize: '0.75rem' }}>{entryDate}</td>
+                  <td style={{ color: 'var(--text-main)', fontWeight: 700, fontFamily: 'monospace', fontSize: '0.75rem' }}>{entry.time}</td>
+                  <td><strong style={{ color: 'var(--spo2-color)' }}>{entry.spo2}%</strong></td>
+                  <td><strong style={{ color: 'var(--hr-color)' }}>{entry.hr} bpm</strong></td>
+                  <td><strong style={{ color: 'var(--hrv-color)' }}>{entry.hrv} ms</strong></td>
                   <td><span className={`log-badge ${bCls}`}>{entry.comfort_class.toUpperCase()}</span></td>
-                  <td style={{ fontWeight: 600, color: '#f1f5f9' }}>{entry.scene}</td>
+                  <td style={{ fontWeight: 600, color: 'var(--text-main)' }}>{entry.scene}</td>
                   <td>{entry.confidence}</td>
-                  <td style={{ color: '#38bdf8', fontWeight: 600 }}>{entry.shap_top?.toUpperCase()}</td>
+                  <td style={{ color: 'var(--accent-bright)', fontWeight: 600 }}>{entry.shap_top?.toUpperCase()}</td>
                 </tr>
               );
             })
