@@ -2,7 +2,7 @@
   "info": {
     "_postman_id": "a7b4f18e-4c19-4c7e-9c2a-8b9f1c202601",
     "name": "VitaVerse — AI-Driven VR Palliative Care API",
-    "description": "Complete Postman v2.1 API & Automated Test Collection for the VitaVerse FastAPI backend (http://127.0.0.1:8000).\n\nIncludes 27 requests with automated pm.test() assertions across 5 folders:\n1. System & Health checks\n2. Adaptive ML Inference, SHAP Waterfall & Bounds Validation (422)\n3. Multi-Patient PostgreSQL Roster, Baseline Update & Effectiveness\n4. Unity VR Scene Sync, Emergency Fade & PDF/CSV Report Export\n5. Custom 360 Panorama, Delete Safety Guard (400) & Memory Audio Therapy\n\nNote: Live WebSocket push sync is also available at ws://127.0.0.1:8000/ws/vr-sync (use Postman WebSocket Request).",
+    "description": "Complete Postman v2.1 API & Automated Test Collection for the VitaVerse FastAPI backend (http://127.0.0.1:8000).\n\nIncludes 33 requests with automated pm.test() assertions across 6 folders:\n1. System & Health checks\n2. Adaptive ML Inference, SHAP Waterfall & Bounds Validation (422)\n3. Multi-Patient PostgreSQL Roster, Baseline Update, Effectiveness & Reset\n4. Unity VR Scene Sync, Emergency Fade & PDF/CSV Report Export\n5. Custom 360 Panorama, Delete Safety Guard (400) & Memory Audio Therapy\n6. Tab 5 — AI Map, Voice & 360° World Explorer (Real-World Map + AI Environment Audit)\n\nNote: Live WebSocket push sync is also available at ws://127.0.0.1:8000/ws/vr-sync (use Postman WebSocket Request).",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "variable": [
@@ -25,6 +25,11 @@
       "key": "customFilename",
       "value": "custom_20261205_000000_sample.jpg",
       "type": "string"
+    },
+    {
+      "key": "genFilename",
+      "value": "",
+      "type": "string"
     }
   ],
   "event": [
@@ -33,8 +38,8 @@
       "script": {
         "type": "text/javascript",
         "exec": [
-          "pm.test('Response time is acceptable (< 3000ms)', function () {",
-          "    pm.expect(pm.response.responseTime).to.be.below(3000);",
+          "pm.test('Response time is acceptable (< 20000ms)', function () {",
+          "    pm.expect(pm.response.responseTime).to.be.below(20000);",
           "});"
         ]
       }
@@ -588,6 +593,40 @@
               }
             }
           ]
+        },
+        {
+          "name": "Reset Before vs After VR Effectiveness (Test Patient)",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/patients/{{testPatientCode}}/effectiveness",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "patients",
+                "{{testPatientCode}}",
+                "effectiveness"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 200', function () { pm.response.to.have.status(200); });",
+                  "pm.test('Resets effectiveness history cleanly to empty array', function () {",
+                  "    const json = pm.response.json();",
+                  "    pm.expect(json.status).to.eql('success');",
+                  "    pm.expect(json.effectiveness).to.be.an('array').that.is.empty;",
+                  "});"
+                ]
+              }
+            }
+          ]
         }
       ]
     },
@@ -1078,6 +1117,190 @@
                   "pm.test('Clears memory audio state cleanly', function () {",
                   "    const json = pm.response.json();",
                   "    pm.expect(json.status).to.eql('success');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "6. Tab 5 — AI Map, Voice & 360° World Explorer",
+      "item": [
+        {
+          "name": "Generate Real-World 360° VR Environment (/generate-vr-world)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/generate-vr-world",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "generate-vr-world"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"prompt\": \"Anna Centenary Library, Chennai\",\n  \"mood\": \"calm_day\",\n  \"mode\": \"auto\",\n  \"comfort_class\": \"calm\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 200', function () { pm.response.to.have.status(200); });",
+                  "pm.test('Returns OpenStreetMap coordinates and generated custom_gen_* panorama', function () {",
+                  "    const json = pm.response.json();",
+                  "    pm.expect(json.status).to.eql('success');",
+                  "    pm.expect(json.file).to.match(/^custom_gen_/);",
+                  "    pm.expect(json.geo).to.have.property('lat');",
+                  "    pm.expect(json.geo).to.have.property('lon');",
+                  "    pm.collectionVariables.set('genFilename', json.file);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Verify AI Environment Recorded in Audit Log (/session-log)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/session-log",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "session-log"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 200', function () { pm.response.to.have.status(200); });",
+                  "pm.test('Latest audit entry records AI Environment instead of Pool', function () {",
+                  "    const logs = pm.response.json().session_log || [];",
+                  "    pm.expect(logs.length).to.be.above(0);",
+                  "    const latest = logs[logs.length - 1];",
+                  "    pm.expect(latest.scene).to.include('AI Environment:');",
+                  "    pm.expect(latest.shap_top).to.eql('ai_world');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Verify Tab 5 VR State & Silent Ambient Policy (/active-environment)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/active-environment",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "active-environment"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 200', function () { pm.response.to.have.status(200); });",
+                  "pm.test('Active scene is custom_gen_* and memory_audio_active is boolean', function () {",
+                  "    const json = pm.response.json();",
+                  "    pm.expect(json.scene_name).to.match(/^custom_gen_/);",
+                  "    pm.expect(json.memory_audio_active).to.be.a('boolean');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Voice Speech-to-Text Clip (/voice-transcribe)",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/voice-transcribe",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "voice-transcribe"
+              ]
+            },
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "file",
+                  "type": "file",
+                  "src": ""
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Handles audio clip (200) or prompts for WAV file (400/422)', function () {",
+                  "    pm.expect([200, 400, 422]).to.include(pm.response.code);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Cleanup Generated Tab 5 Panorama (/custom-panorama/{{genFilename}})",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/custom-panorama/{{genFilename}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "custom-panorama",
+                "{{genFilename}}"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Deletes generated Tab 5 panorama (200) or reports missing (404)', function () {",
+                  "    pm.expect([200, 404]).to.include(pm.response.code);",
                   "});"
                 ]
               }

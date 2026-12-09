@@ -48,6 +48,8 @@ export default function AuditLogTab({ activePatient, sessionLog }) {
               const badgeCls = { calm: 'sc-calm', adjust: 'sc-adjust', support: 'sc-support' };
               const bCls = badgeCls[entry.comfort_class] || 'sc-calm';
               const entryDate = entry.date || (entry.timestamp ? entry.timestamp.split('T')[0] : new Date().toISOString().split('T')[0]);
+              const isAiEnv = (entry.scene || '').startsWith('AI Environment:');
+              const driverLabel = entry.shap_top === 'ai_world' ? 'AI / MAP 360°' : (entry.shap_top?.toUpperCase() || '—');
               return (
                 <tr key={idx}>
                   <td style={{ color: 'var(--text-dim)', fontWeight: 600, fontFamily: 'monospace', fontSize: '0.75rem' }}>{entryDate}</td>
@@ -56,9 +58,9 @@ export default function AuditLogTab({ activePatient, sessionLog }) {
                   <td><strong style={{ color: 'var(--hr-color)' }}>{entry.hr} bpm</strong></td>
                   <td><strong style={{ color: 'var(--hrv-color)' }}>{entry.hrv} ms</strong></td>
                   <td><span className={`log-badge ${bCls}`}>{entry.comfort_class.toUpperCase()}</span></td>
-                  <td style={{ fontWeight: 600, color: 'var(--text-main)' }}>{entry.scene}</td>
+                  <td style={{ fontWeight: 600, color: isAiEnv ? 'var(--accent-bright)' : 'var(--text-main)' }}>{entry.scene}</td>
                   <td>{entry.confidence}</td>
-                  <td style={{ color: 'var(--accent-bright)', fontWeight: 600 }}>{entry.shap_top?.toUpperCase()}</td>
+                  <td style={{ color: 'var(--accent-bright)', fontWeight: 600 }}>{driverLabel}</td>
                 </tr>
               );
             })

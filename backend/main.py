@@ -10,6 +10,8 @@ multi-patient PostgreSQL persistence, and dual-screen browser control for the Un
 
 import os
 import json
+import asyncio
+import tempfile
 from datetime import datetime
 from typing import Dict, List, Optional, Any
 from contextlib import asynccontextmanager
@@ -36,6 +38,7 @@ from backend.db_service import (
 )
 from backend.ws_manager import ws_manager
 from backend.reports import compute_scene_effectiveness, generate_patient_csv, generate_patient_pdf
+from backend.world_gen import build_vr_world, transcribe_wav_clip
 from ml.calibration import (
     apply_baseline_calibration,
     compute_temporal_features,
@@ -247,6 +250,13 @@ class SetActiveEnvironmentPayload(BaseModel):
 
 class MemoryAudioTogglePayload(BaseModel):
     active: bool
+
+
+class GenerateWorldPayload(BaseModel):
+    prompt: str = Field(..., min_length=2, max_length=250)
+    mood: str = Field("calm_day")
+    mode: str = Field("auto")
+    comfort_class: str = Field("calm")
 
 
 class PatientCreatePayload(BaseModel):
@@ -510,6 +520,27 @@ async def get_patient_effectiveness(patient_code: str, db: Session = Depends(get
     }
 
 
+@app.delete("/patients/{patient_code}/effectiveness", summary="Reset Before vs. After VR Effectiveness History")
+@app.post("/patients/{patient_code}/effectiveness/reset", summary="Reset Before vs. After VR Effectiveness History")
+async def reset_patient_effectiveness(patient_code: str, db: Session = Depends(get_db)):
+    code = patient_code if patient_code.startswith("#") else f"#{patient_code}"
+    patient = db.query(Patient).filter(Patient.patient_code == code).first()
+    if not patient:
+        raise HTTPException(status_code=404, detail=f"Patient '{code}' not found.")
+    deleted = (
+        db.query(TelemetryLog)
+        .filter(TelemetryLog.patient_id == patient.id)
+        .delete(synchronize_session=False)
+    )
+    db.commit()
+    return {
+        "status": "success",
+        "patient_code": patient.patient_code,
+        "deleted_logs": deleted,
+        "effectiveness": [],
+    }
+
+
 @app.get("/reports/{patient_code}/pdf", summary="Export Clinical Shift Report (PDF)")
 async def export_patient_report_pdf(patient_code: str, db: Session = Depends(get_db)):
     code = patient_code if patient_code.startswith("#") else f"#{patient_code}"
@@ -574,6 +605,131 @@ async def emergency_exit_vr(db: Session = Depends(get_db)):
     return {
         "status": "success",
         "message": "Emergency fade to Calming Sanctuary activated.",
+        "vr_state": serialized_vr,
+    }
+
+
+@app.post("/voice-transcribe", summary="Transcribe Browser Voice WAV Clip to Text")
+async def transcribe_voice_audio(file: UploadFile = File(...)):
+    content = await file.read()
+    if not content:
+        raise HTTPException(status_code=400, detail="Empty audio clip.")
+    fd, tmp_path = tempfile.mkstemp(suffix=".wav", prefix="vitaverse_webmic_")
+    os.close(fd)
+    try:
+        with open(tmp_path, "wb") as f:
+            f.write(content)
+        transcript, raw_peak = await asyncio.to_thread(transcribe_wav_clip, tmp_path)
+    finally:
+        if os.path.exists(tmp_path):
+            os.remove(tmp_path)
+
+    if not transcript:
+        msg = (
+            f"Microphone received near-silence (signal={raw_peak}). Check Windows/browser mic mute."
+            if raw_peak < 200
+            else f"Audio received (signal={raw_peak}) — speak clearly (e.g. 'I want to go to Anna Centenary Library, Chennai')."
+        )
+        return {"status": "unmatched", "transcript": "", "audio_peak": raw_peak, "message": msg}
+
+    return {"status": "success", "transcript": transcript, "audio_peak": raw_peak, "message": f"Heard: '{transcript}'"}
+
+
+@app.post("/generate-vr-world", summary="Generate or Fetch 360° VR World from Real Map / Voice Prompt")
+async def generate_vr_world(payload: GenerateWorldPayload, db: Session = Depends(get_db)):
+    try:
+        world = await asyncio.to_thread(build_vr_world, payload.prompt, payload.mood, payload.mode)
+    except ValueError as err:
+        raise HTTPException(status_code=404, detail=str(err))
+    except Exception as exc:
+        raise HTTPException(status_code=500, detail=f"World generation error: {exc}")
+
+    slug = re.sub(r"[^a-zA-Z0-9]+", "_", world["query"].lower()).strip("_")[:36] or "world"
+    timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
+    clean_filename = f"custom_gen_{timestamp}_{slug}.jpg"
+
+    upload_path = os.path.join(UPLOADS_DIR, clean_filename)
+    with open(upload_path, "wb") as f:
+        f.write(world["image_bytes"])
+
+    if os.path.isdir(UNITY_PANORAMA_DIR):
+        unity_path = os.path.join(UNITY_PANORAMA_DIR, clean_filename)
+        try:
+            with open(unity_path, "wb") as f:
+                f.write(world["image_bytes"])
+        except Exception as e:
+            print(f"[WorldGen Warning] Failed to mirror to Unity folder: {e}")
+
+    display_title = world["display_name"]
+    photo_url = f"http://127.0.0.1:8000/static/uploads/{clean_filename}"
+    comfort_cls = payload.comfort_class if payload.comfort_class in ("calm", "adjust", "support") else "calm"
+
+    ALL_ENVIRONMENTS[clean_filename] = {
+        "comfort_class": comfort_cls,
+        "file": clean_filename,
+        "display_name": display_title,
+        "description": f"Generated via {world['source']}: {world['query']}",
+        "emoji": "🌍",
+    }
+
+    patient = get_active_patient(db)
+    now = datetime.now()
+    db.add(CustomMedia(
+        patient_id=patient.id,
+        media_type="ai_world",
+        file_key=clean_filename,
+        display_name=display_title,
+        comfort_class=comfort_cls,
+        file_url=photo_url,
+        created_at=now,
+    ))
+
+    vr = patient.vr_state
+    vr.scene_name = clean_filename
+    vr.comfort_class = comfort_cls
+    vr.scene_file = clean_filename
+    vr.display_name = display_title
+    vr.photo_url = photo_url
+    vr.confidence = 1.0
+    vr.updated_at = now
+
+    latest_log = (
+        db.query(TelemetryLog)
+        .filter(TelemetryLog.patient_id == patient.id)
+        .order_by(TelemetryLog.created_at.desc())
+        .first()
+    )
+    audit_scene_label = f"AI Environment: {display_title}"[:100]
+    db.add(TelemetryLog(
+        patient_id=patient.id,
+        spo2=latest_log.spo2 if latest_log else patient.baseline_spo2,
+        hr=latest_log.hr if latest_log else patient.baseline_hr,
+        hrv=latest_log.hrv if latest_log else patient.baseline_hrv,
+        comfort_class=comfort_cls,
+        confidence=1.0,
+        scene_name=audit_scene_label,
+        shap_spo2=0.0,
+        shap_hr=0.0,
+        shap_hrv=0.0,
+        shap_top="ai_world",
+        safety_advisory=None,
+        created_at=now,
+    ))
+    db.commit()
+    db.refresh(vr)
+
+    serialized_vr = serialize_vr_state(vr, patient)
+    await ws_manager.broadcast("scene_change", serialized_vr)
+
+    return {
+        "status": "success",
+        "message": f"Loaded '{display_title}' ({world['source']}) into VR headset.",
+        "scene_name": clean_filename,
+        "display_name": display_title,
+        "file": clean_filename,
+        "photo_url": photo_url,
+        "source": world["source"],
+        "geo": world["geo"],
         "vr_state": serialized_vr,
     }
 

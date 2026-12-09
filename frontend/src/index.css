@@ -1775,3 +1775,137 @@ input[type="range"]::-moz-range-thumb {
   background: var(--calm-bg);
   color: var(--calm-text);
 }
+
+/* ── Tab 5: AI Map & 360° World Explorer ── */
+.worldgen-form-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.worldgen-input {
+  flex: 1;
+  min-width: 240px;
+  font-size: 0.85rem;
+  padding: 10px 12px;
+}
+
+.worldgen-submit-btn {
+  flex: 0 0 auto !important;
+  padding: 10px 18px !important;
+  font-size: 0.84rem !important;
+}
+
+.btn-mic-action {
+  background: var(--accent-soft);
+  border: 1px solid var(--accent-border);
+  color: var(--accent-bright);
+  font-size: 0.82rem;
+  font-weight: 700;
+  padding: 10px 14px;
+  border-radius: 9px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.btn-mic-action.listening {
+  background: #dc2626;
+  border-color: #dc2626;
+  color: #fff;
+}
+
+.voice-mic-select {
+  background: var(--input-bg);
+  border: 1px solid var(--card-border);
+  color: var(--text-main);
+  font-size: 0.78rem;
+  font-weight: 600;
+  padding: 9px 10px;
+  border-radius: 8px;
+  outline: none;
+}
+
+.mic-level-track {
+  width: 100%;
+  height: 6px;
+  border-radius: 999px;
+  background: var(--track-bg);
+  overflow: hidden;
+}
+
+.mic-level-fill {
+  height: 100%;
+  background: linear-gradient(90deg, #10b981, #0d9488);
+  transition: width 0.08s linear;
+}
+
+.voice-quick-chips {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 7px;
+}
+
+.voice-chip-btn {
+  background: var(--pill-bg);
+  border: 1px solid var(--card-border);
+  color: var(--text-main);
+  font-size: 0.74rem;
+  font-weight: 600;
+  padding: 5px 11px;
+  border-radius: 999px;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.voice-chip-btn:hover:not(:disabled) {
+  border-color: var(--accent-blue);
+  color: var(--accent-bright);
+}
+
+.worldgen-status-banner {
+  margin-top: 12px;
+  padding: 9px 12px;
+  border-radius: 8px;
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+
+.worldgen-status-banner.ok {
+  background: var(--calm-bg);
+  color: var(--calm-text);
+  border: 1px solid rgba(16, 185, 129, 0.3);
+}
+
+.worldgen-status-banner.err {
+  background: rgba(239, 68, 68, 0.14);
+  color: #dc2626;
+  border: 1px solid rgba(239, 68, 68, 0.35);
+}
+
+[data-theme="dark"] .worldgen-status-banner.err {
+  color: #fca5a5;
+}
+
+.worldgen-map-frame {
+  width: 100%;
+  height: 280px;
+  border: 1px solid var(--card-border);
+  border-radius: 10px;
+  background: var(--card-bg);
+}
+
+.worldgen-placeholder {
+  height: 280px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  padding: 20px;
+  border-radius: 10px;
+  background: var(--card-bg);
+  border: 1px dashed var(--card-border);
+  color: var(--text-dim);
+  font-size: 0.82rem;
+}

@@ -78,10 +78,10 @@ def init_db_and_seed(all_environments: Dict[str, Dict[str, Any]], uploads_dir: s
                 db.add(vr_state)
                 db.commit()
 
-        # Restore persisted custom panoramas into runtime ALL_ENVIRONMENTS
+        # Restore persisted custom panoramas and Tab 5 AI worlds into runtime ALL_ENVIRONMENTS
         custom_panoramas = (
             db.query(CustomMedia)
-            .filter(CustomMedia.media_type == "panorama")
+            .filter(CustomMedia.media_type.in_(["panorama", "ai_world"]))
             .all()
         )
         for media in custom_panoramas:

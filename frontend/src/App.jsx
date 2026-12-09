@@ -7,6 +7,7 @@ import TelemetryTab from './components/TelemetryTab';
 import ScenariosTab from './components/ScenariosTab';
 import PersonalizedTab from './components/PersonalizedTab';
 import AuditLogTab from './components/AuditLogTab';
+import WorldExplorerTab from './components/WorldExplorerTab';
 
 const envAudioMap = {
   Pool: 'Pool water sound playing',
@@ -23,6 +24,7 @@ const tabTitles = {
   'tab-environments': 'Simulated Patient Scenarios & 360° VR Environments',
   'tab-personalized': 'Personalized Interventions — Patient Horizon & Memory Audio',
   'tab-audit': 'Clinical Telemetry Session Log & Audit Trail',
+  'tab-worldgen': 'AI Map & 360° World Explorer — Voice-to-VR Location',
 };
 
 export default function App() {
@@ -314,6 +316,20 @@ export default function App() {
     } catch (err) {}
   };
 
+  const handleResetEffectiveness = async () => {
+    if (!window.confirm(`Reset Before vs. After VR effectiveness & session scores for ${activePatient.patient_code}?`)) return;
+    try {
+      const res = await fetch(`/patients/${encodeURIComponent(activePatient.patient_code)}/effectiveness`, {
+        method: 'DELETE',
+      });
+      if (res.ok) {
+        setEffectivenessList([]);
+        setSessionLog([]);
+        showToast('Effectiveness Reset', `Cleared Before vs. After VR history for ${activePatient.patient_code}.`, 'success');
+      }
+    } catch (err) {}
+  };
+
   const handleEmergencyExit = async () => {
     try {
       const res = await fetch('/emergency-exit', { method: 'POST' });
@@ -442,9 +458,32 @@ export default function App() {
 
   // Startup + WebSocket /ws/vr-sync
   useEffect(() => {
-    loadPatients();
-    loadEnvironments().then(() => analyze());
-    loadMemoryAudioState();
+    const syncInitialState = async () => {
+      await loadPatients();
+      await loadEnvironments();
+      await loadMemoryAudioState();
+      try {
+        const [envRes, logRes] = await Promise.all([fetch('/active-environment'), fetch('/session-log')]);
+        const envData = envRes.ok ? await envRes.json() : null;
+        const logData = logRes.ok ? await logRes.json() : null;
+        const logs = logData?.session_log || [];
+        if (logs.length > 0) {
+          setSessionLog(logs.slice().reverse().slice(0, 15));
+          if (envData && envData.scene_name) {
+            setActiveSceneName(envData.scene_name);
+            setActiveDisplayName(envData.display_name || envData.scene_name);
+            setComfortClass(envData.comfort_class || 'calm');
+            setConfidence(envData.confidence ?? 0.98);
+            if (envData.shap_explanation) setShapValues(envData.shap_explanation);
+          }
+        } else {
+          await analyze();
+        }
+      } catch (e) {
+        await analyze();
+      }
+    };
+    syncInitialState();
 
     const wsProto = window.location.protocol === 'https:' ? 'wss' : 'ws';
     let ws;
@@ -487,6 +526,9 @@ export default function App() {
   const getAudioStatusText = () => {
     if (memoryAudioState && memoryAudioState.active && memoryAudioState.title) {
       return `Memory Audio Therapy: ${memoryAudioState.title} (Playing with scenario)`;
+    }
+    if (activeSceneName && activeSceneName.startsWith('custom_')) {
+      return 'Silent (No ambient sound — enable Memory Audio Therapy in Tab 3 to play)';
     }
     return envAudioMap[activeSceneName] || '';
   };
@@ -550,6 +592,7 @@ export default function App() {
               streamEnvironment={streamEnvironment}
               deleteCustomPhoto={deleteCustomPhoto}
               effectivenessList={effectivenessList}
+              onResetEffectiveness={handleResetEffectiveness}
             />
           </section>
 
@@ -569,6 +612,21 @@ export default function App() {
 
           <section className={`tab-panel ${activeTab === 'tab-audit' ? 'active' : ''}`}>
             <AuditLogTab activePatient={activePatient} sessionLog={sessionLog} />
+          </section>
+
+          <section className={`tab-panel ${activeTab === 'tab-worldgen' ? 'active' : ''}`}>
+            <WorldExplorerTab
+              onWorldGenerated={async (data) => {
+                setActiveSceneName(data.scene_name);
+                setActiveDisplayName(data.display_name);
+                setComfortClass(data.vr_state?.comfort_class || 'calm');
+                setConfidence(1.0);
+                await loadEnvironments();
+                await refreshLog();
+                await loadEffectiveness(activePatient.patient_code);
+                showToast('🌍 New VR World Active', data.message, 'success');
+              }}
+            />
           </section>
         </main>
       </div>

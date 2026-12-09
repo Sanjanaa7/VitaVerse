@@ -14,15 +14,15 @@ VitaVerse has evolved from its initial Phase 1 prototype into a production-grade
 
 | # | System Component | Phase 1 (Initial) | Phase 2 (Current Production State) | Status |
 |---|---|---|---|:---:|
-| 1 | **Architecture & Console UI** | Single-screen VR with in-headset HUD overlay | **Modular Dual-Screen Architecture**: 8 React components, Daylight Medical Light & Calm Sage Dark 1-click theme toggle (`☀️ / 🌙`), zero HUD clutter in VR headset | ✅ Done |
-| 2 | **VR Environments & Browser Preview** | 3 basic panoramas (Pool, Beach, Home) | **7 Curated 360° Environments** + **Interactive Drag-to-Pan 360° Browser Preview** (including OpenCV tone-mapped `.jpg` previews for `.exr` HDR scenes) | ✅ Done |
-| 3 | **Database & Multi-Patient Roster** | In-memory variables only | **PostgreSQL + SQLAlchemy 2.0 + psycopg3**: 4 relational tables (`patients`, `telemetry_logs`, `active_vr_state`, `custom_media`), bed switching, preferences & shift notes | ✅ Done |
+| 1 | **Architecture & Console UI** | Single-screen VR with in-headset HUD overlay | **Modular 5-Tab Dual-Screen Architecture**: 9 React components, Daylight Medical Light & Calm Sage Dark toggle (`☀️ / 🌙`), zero HUD clutter in VR headset | ✅ Done |
+| 2 | **VR Environments & Browser Preview** | 3 basic panoramas (Pool, Beach, Home) | **7 Curated 360° Environments** + **Tab 5 AI Map & Real-World 360° Explorer** (OpenStreetMap + Wikipedia/Wikimedia GPS + Pollinations AI + crisp 2048×1024 mirror wrap with zero horizontal blur) | ✅ Done |
+| 3 | **Database & Multi-Patient Roster** | In-memory variables only | **PostgreSQL + SQLAlchemy 2.0 + psycopg3 (pgAdmin 4)**: 4 relational tables (`patients`, `telemetry_logs`, `active_vr_state`, `custom_media`), bed switching, `AI Environment:` audit logging & `ai_world` tracking | ✅ Done |
 | 4 | **Adaptive ML & Explainable AI** | Static black-box predictions | **Adaptive Patient Baseline Calibration** (e.g., COPD resting baselines), **Temporal Trend & Spike Detection** (`ml/calibration.py`), **100% SHAP Influence Split + Directional Waterfall** | ✅ Done |
 | 5 | **Live Charts & Effectiveness** | Single vital numbers only | **3-Track Live Vitals Trend Chart** (hover inspection, baseline line, `<92%` alert zone) + **Before vs. After VR Scene Effectiveness Ranking** (`0–100` bar gauges) | ✅ Done |
 | 6 | **Real-Time Sync & Safety** | 1.2s HTTP polling only | **WebSocket `/ws/vr-sync` (<50ms push)** + Unity 1.2s sync + **Toast Notifications with Alert Chime** (`🔔 / 🔕`) + **1-Click `⚠ Emergency Fade`** | ✅ Done |
-| 7 | **Audio & Memory Therapy** | No ambient audio | **Dynamic 2D Looped Ambient Soundscapes** + **Memory Audio Therapy** (stacked card layout, browser waveform player, play/mute/delete across all VR scenes) | ✅ Done |
+| 7 | **Audio & Memory Therapy** | No ambient audio | **Dynamic 2D Looped Ambient Soundscapes** (built-in scenes), **Strict Silent Policy for Tab 5 / Custom Worlds**, and **Memory Audio Therapy** override across all scenes | ✅ Done |
 | 8 | **Custom 360° Uploads & Reports** | Static assets only | **Equirectangular Photo Upload & Mirroring** to Unity + **1-Click Shift PDF (`fpdf2`) & CSV Reports** | ✅ Done |
-| 9 | **Testing, API & Launchers** | 9 basic tests | **26 Automated Pytest Tests** (isolated SQLite test DB), **Postman v2.1 API Collection (27 requests + 51 `pm.test()` assertions)**, and unified **`run.bat`** | ✅ Done |
+| 9 | **Testing, API & Launchers** | 9 basic tests | **27 Automated Pytest Tests** (isolated SQLite test DB), **Postman v2.1 API Collection (33 requests + 59 `pm.test()` assertions)**, and unified **`run.bat`** | ✅ Done |
 
 ---
 
@@ -31,7 +31,7 @@ VitaVerse has evolved from its initial Phase 1 prototype into a production-grade
 ### Frontend — Clinician Console
 | Layer | Technology | Version | Purpose |
 |---|---|---|---|
-| **UI Framework** | React | 18.3+ | Modular 4-tab clinician dashboard (`Header`, `Sidebar`, `TelemetryTab`, `ScenariosTab`, `PersonalizedTab`, `AuditLogTab`, `ToastAlert`, `MedicalIcons`) |
+| **UI Framework** | React | 18.3+ | Modular 5-tab clinician dashboard (`Header`, `Sidebar`, `TelemetryTab`, `ScenariosTab`, `PersonalizedTab`, `AuditLogTab`, `WorldExplorerTab`, `ToastAlert`, `MedicalIcons`) |
 | **Build Tool** | Vite | 5.4+ | Fast HMR dev server and production bundler (`frontend/dist/`) |
 | **Styling & Themes** | Custom CSS (CSS Variables) | — | **Daylight Medical Light** (default) & **Calm Sage Dark** themes via `[data-theme]` + `localStorage` persistence |
 | **Charts & Previews** | Custom Interactive SVG + CSS 360° Panner | — | 3-track vital trend chart with hover readout, 100% SHAP stacked bar, effectiveness gauges, drag-to-pan 360° previewer |
@@ -46,7 +46,7 @@ VitaVerse has evolved from its initial Phase 1 prototype into a production-grade
 | **Database & ORM** | PostgreSQL + SQLAlchemy + `psycopg` | 18 / 2.0+ | Persistent 4-table clinical schema managed via pgAdmin 4 & `.env` (`DATABASE_URL`) |
 | **WebSockets** | `ConnectionManager` (`ws_manager.py`) | — | Broadcasts instant scene changes, patient switches, memory audio updates & emergency exits |
 | **Clinical Reports** | `fpdf2` + `csv` (`reports.py`) | — | Generates downloadable hospital PDF shift summaries and raw CSV logs (`/reports/{code}/pdf`, `/csv`) |
-| **Image Processing** | OpenCV (`cv2`) + NumPy | — | Tone-maps `.exr` HDR panoramas into browser-friendly `.jpg` previews (`backend/static/previews/`) |
+| **Image & World Engine** | OpenCV (`cv2`) + Pillow + `world_gen.py` | — | Tone-maps `.exr` HDR panoramas, wraps real GPS/Wikipedia photos seamlessly into crisp `2048×1024` 360° skyboxes, and transcribes voice (`SpeechRecognition`) |
 | **File Uploads** | `python-multipart` | — | Handles custom 360° panorama & Memory Audio uploads mirrored to Unity |
 
 ### Machine Learning & Explainability
@@ -68,8 +68,8 @@ VitaVerse has evolved from its initial Phase 1 prototype into a production-grade
 ### Testing, API & DevOps
 | Layer | Technology | Version | Purpose |
 |---|---|---|---|
-| **Testing** | pytest + FastAPI `TestClient` | 9.x | **26 automated tests** (`conftest.py` isolates runs onto a temporary SQLite DB so PostgreSQL stays clean) |
-| **API Collection** | Postman v2.1 JSON | — | `resources/postman/VitaVerse.postman_collection.json` (**27 requests + 51 automated `pm.test()` assertions**) |
+| **Testing** | pytest + FastAPI `TestClient` | 9.x | **27 automated tests** (`conftest.py` isolates runs onto a temporary SQLite DB so PostgreSQL stays clean) |
+| **API Collection** | Postman v2.1 JSON | — | `resources/postman/VitaVerse.postman_collection.json` (**33 requests + 59 automated `pm.test()` assertions**) |
 | **Launcher** | Windows Batch (`run.bat`) | — | Unified launcher: `run.bat [server|test|train|build|all]` |
 
 ### Runtime Environment
@@ -103,7 +103,7 @@ flowchart LR
     S1["1. Patient Vitals<br/>SpO2, HR, HRV"]:::stage1
     S2["2. Adaptive ML & SHAP<br/>Baseline Offset + RF + Waterfall"]:::stage2
     S3["3. FastAPI + PostgreSQL<br/>REST + WS /ws/vr-sync + PDF/CSV"]:::stage3
-    S4["4. React Clinician Console<br/>4 Tabs + 360 Preview + Waveform"]:::stage4
+    S4["4. React Clinician Console<br/>5 Tabs + OSM Map + 360 Preview"]:::stage4
     S5["5. Unity VR Headset<br/>360 Skybox + Lighting + Audio"]:::stage5
 
     S1 --> S2 --> S3
@@ -123,14 +123,14 @@ VitaVerse persists all clinical data in PostgreSQL (`vitaverse` database) using 
 |---|---|---|---|
 | **`patients`** | Master patient & bed roster | `id` (PK), `patient_code` (Unique, e.g. `#VV-4029`), `name`, `ward`, `comfort_preferences`, `clinical_notes`, `baseline_spo2`, `baseline_hr`, `baseline_hrv`, `is_active` | Parent entity (`1` patient active at a time) |
 | **`active_vr_state`** | Live headset scene & memory audio state per patient | `id` (PK), `patient_id` (FK, Unique), `scene_name`, `comfort_class`, `scene_file`, `display_name`, `photo_url`, `confidence`, `shap_*`, `memory_audio_*` | **1 : 1** with `patients` (`ON DELETE CASCADE`) |
-| **`telemetry_logs`** | Historical biofeedback checks, AI verdicts, SHAP drivers & safety alerts | `id` (PK), `patient_id` (FK), `spo2`, `hr`, `hrv`, `comfort_class`, `confidence`, `scene_name`, `shap_spo2/hr/hrv/top`, `safety_advisory`, `created_at` | **1 : N** with `patients` (`ON DELETE CASCADE`) |
-| **`custom_media`** | Metadata for uploaded 360° photos and Memory Audio tracks | `id` (PK), `patient_id` (FK, nullable), `media_type` (`panorama` \| `memory_audio`), `file_key` (Unique), `display_name`, `comfort_class`, `file_url` | **1 : N** with `patients` (`ON DELETE SET NULL`) |
+| **`telemetry_logs`** | Historical biofeedback checks, AI verdicts, SHAP drivers & Tab 5 AI Environment logs | `id` (PK), `patient_id` (FK), `spo2`, `hr`, `hrv`, `comfort_class`, `confidence`, `scene_name` (`Pool`..`MistyPines` \| `AI Environment: <Place>`), `shap_spo2/hr/hrv/top` (`vital` \| `ai_world`), `safety_advisory`, `created_at` | **1 : N** with `patients` (`ON DELETE CASCADE`) |
+| **`custom_media`** | Metadata for uploaded 360° photos, Tab 5 AI Map worlds, and Memory Audio tracks | `id` (PK), `patient_id` (FK, nullable), `media_type` (`panorama` \| `ai_world` \| `memory_audio`), `file_key` (Unique), `display_name`, `comfort_class`, `file_url` | **1 : N** with `patients` (`ON DELETE SET NULL`) |
 
 ---
 
 ### Diagram 3: Clinician Console UI Overview & Feature Guide
 
-#### System Overview — Full 4-Tab Console Blueprint
+#### System Overview — Full 5-Tab Console Blueprint
 ![VitaVerse Clinician Console UI Blueprint](resources/docs/images/VitaVerse_UI_Blueprint.png)
 
 #### Complete UI Features: Uses, How It's Done & How It Works
@@ -147,12 +147,13 @@ VitaVerse persists all clinical data in PostgreSQL (`vitaverse` database) using 
 | **Tab 1: Telemetry & AI** | **AI Comfort Assessment + `Why AI Chose` (SHAP)** | See AI's tier verdict (`CALM`, `ADJUST`, `SUPPORT`) and understand *which* vital drove it | `RandomForestClassifier` + `ml/calibration.py` + `shap.TreeExplainer` + 100% stacked influence bar | Combines baseline-adjusted vitals & directional SHAP waterfall (`▲ Supports` / `▼ Counters`) so clinicians trust the recommendation |
 | **Tab 1: Telemetry & AI** | **Adaptive Baseline & Clinical Notes** | Customize normal resting SpO₂/HR/HRV (e.g., COPD patient with 91% SpO₂) & save shift notes | Inputs bound to `PATCH /patients/{code}` persisted in PostgreSQL `patients` | Saved baselines offset incoming vitals in `ml/calibration.py` before AI inference so normal baselines don't trigger false alerts |
 | **Tab 2: Scenarios & VR** (`ScenariosTab.jsx`) | **1-Click Simulated Patient Profiles** | Quickly demonstrate Calm, Mild Fluctuation, and Distress states without dragging sliders | Preset buttons calling `loadScenario(spo2, hr, hrv)` → `POST /predict` | Populates sliders, runs AI + SHAP, updates charts/audit log, and switches Unity VR |
-| **Tab 2: Scenarios & VR** | **Before vs. After VR Effectiveness** | Rank which VR environments calm this individual patient best | `compute_scene_effectiveness()` in `backend/reports.py` via `/patients/{code}/effectiveness` | Compares consecutive `telemetry_logs` across scenes to score (`0–100`) pulse drop and HRV rise with colored bar gauges |
+| **Tab 2: Scenarios & VR** | **Before vs. After VR Effectiveness + `↺ Reset`** | Rank which VR environments calm this individual patient best, with a 1-click reset button | `compute_scene_effectiveness()` in `backend/reports.py` + `DELETE /patients/{code}/effectiveness` | Compares consecutive `telemetry_logs` across scenes (`0–100` score gauges); clicking **`↺ Reset`** clears that patient's effectiveness history in PostgreSQL |
 | **Tab 2: Scenarios & VR** | **360° Browser Panorama Preview** | Inspect any 360° scene on the monitor before sending it to the patient's headset | `Panorama360Preview` with mouse/touch drag (`background-repeat: repeat-x`) + `/static/previews/*.jpg` | OpenCV tone-maps `.exr` HDR panoramas into `.jpg` previews; dragging pans smoothly across 360° with live compass angle |
 | **Tab 2: Scenarios & VR** | **7 Clinical VR Cards (`Stream` / `Preview` / `Delete`)** | Manually override the VR headset scene or preview/remove custom scenes | Grouped by Tier 1/2/3; `POST /active-environment` or `DELETE /custom-panorama/{file}` | Clicking `▶ Stream to VR` updates `active_vr_state`, pushes via WebSocket, and syncs Unity; `custom_*` guard protects built-in scenes |
 | **Tab 3: Personalized Therapy** (`PersonalizedTab.jsx`) | **Upload Custom 360° Photo (Top Card)** | Bring familiar places (patient's garden, veranda) into VR | Vertical stacked `.personalized-stack` form (`POST /upload-panorama`) | Saves image to `backend/static/uploads/`, mirrors to Unity `Assets/Panoramas/`, records in `custom_media`, and streams immediately |
 | **Tab 3: Personalized Therapy** | **Memory Audio Therapy + Waveform Player (Bottom Card)** | Upload family voice notes, prayers, or music and preview in browser before headset playback | Stacked below photo uploader (`POST /upload-memory-audio`, `/memory-audio/toggle`, `DELETE`) + `<audio>` waveform bars | Plays uploaded track persistently across all VR scenes until muted, deleted, or Emergency Fade is pressed |
-| **Tab 4: Session Audit Log** (`AuditLogTab.jsx`) | **Audit History Table + PDF & CSV Export** | Review full patient session history and export hospital handover reports | Auto-refreshing table (`/session-log`) + `GET /reports/{code}/pdf` & `/csv` (`reports.py`) | `fpdf2` builds a clean shift summary PDF with patient info, baseline, alerts & SHAP drivers; CSV exports tabular records |
+| **Tab 4: Session Audit Log** (`AuditLogTab.jsx`) | **Audit History Table + PDF & CSV Export** | Review full patient session history (including Tab 5 AI worlds) and export hospital handover reports | Auto-refreshing table (`/session-log`) + `GET /reports/{code}/pdf` & `/csv` (`reports.py`) | Logs both biometric predictions (`Pool`/`Beach`/`Home`) and Tab 5 `AI Environment: <Place>` (`AI / MAP 360°`); exports hospital PDF/CSV reports |
+| **Tab 5: AI Map & 360° World** (`WorldExplorerTab.jsx`) | **Voice-to-VR & Real-World Location Explorer** | Let the patient speak or type any real-world location (e.g., *"Anna Centenary Library, Chennai"*) and travel there in VR | Browser 4s PCM WAV recorder (`/voice-transcribe`), `OpenStreetMap Nominatim`, `Wikipedia`/`Wikimedia GPS`/`Panoramax`/`KartaView`, crisp `2048×1024` wrap + AI fallback (`world_gen.py`) | Geocodes the place onto an OpenStreetMap iframe, loads a crisp 360° photo/AI panorama, logs `AI Environment: <Place>`, and streams to Unity **silently** (plays Memory Audio only if active in Tab 3) |
 
 ---
 
@@ -176,6 +177,11 @@ VitaVerse persists all clinical data in PostgreSQL (`vitaverse` database) using 
 
 ---
 
+#### Tab 5: AI Map & 360° World Explorer — Voice-to-VR Real Location Mapping
+![VitaVerse Tab 5 — AI Map & 360° World Explorer Blueprint](resources/docs/images/VitaVerse_Tab5_World_Explorer.png)
+
+---
+
 ## 4. How It Works (Clinical Logic & Data Flow)
 
 VitaVerse provides evidence-based distraction and psychological comfort for palliative care patients through a closed-loop biofeedback cycle:
@@ -188,7 +194,29 @@ VitaVerse provides evidence-based distraction and psychological comfort for pall
 3. **Directional SHAP Waterfall:** `shap.TreeExplainer` computes exact feature attributions and `format_shap_waterfall()` translates them into plain-English directional narratives (`▲ Supports` / `▼ Counters`).
 4. **Safety Advisory Guardrail & Clinical Toast:** If `SpO₂ < 92%` (or `HR > 120` / `< 45`), a clinical safety alert is logged, shown as a toast popup, and optionally triggers a soft Web Audio chime. Clinicians also have a 1-click **`⚠ Emergency Fade`** button at all times.
 5. **PostgreSQL Persistence & Real-Time Sync:** Every reading is stored in `telemetry_logs`, the active patient's `active_vr_state` is updated, and `ws_manager.py` broadcasts the update in `<50ms` over `/ws/vr-sync`. Unity polls `/active-environment` every 1.2s to switch the 360° skybox, lighting, fog, and audio.
-6. **Before vs. After VR Effectiveness & Reporting:** Using logged sequences across scenes, `/patients/{code}/effectiveness` ranks environments by actual calming effect (`0–100` score), and Tab 4 exports complete PDF/CSV shift reports.
+6. **Before vs. After VR Effectiveness & Reset:** Using logged sequences across scenes, `/patients/{code}/effectiveness` ranks environments by actual calming effect (`0–100` score), with a **`↺ Reset`** button (`DELETE /patients/{code}/effectiveness`) to clear history for a fresh session, and Tab 4 exports complete PDF/CSV shift reports.
+
+### Tab 5: AI Map & 360° World Explorer — How It's Done & How It Works
+
+Tab 5 lets a palliative patient or clinician speak or type any real-world destination (for example, *"I want to go to Anna Centenary Library, Chennai"*) and travel there inside the VR headset using **100% free, zero-API-key services**:
+
+#### How It's Done (Implementation)
+* **Frontend (`frontend/src/components/WorldExplorerTab.jsx`):** Uses the browser's `AudioContext` + `ScriptProcessorNode` to record a `4s` `16kHz` mono PCM `.wav` clip (`🎙️ Speak Place`), provides a clean text input + mode selector (`Auto (Real 360° + AI)`, `AI 360° Custom View`, `Real 360° Only`), embeds an interactive **OpenStreetMap** `<iframe>` pin, and renders a drag-to-pan 360° browser preview.
+* **Backend (`backend/world_gen.py` & `backend/main.py`):**
+  * `POST /voice-transcribe` normalizes audio and transcribes speech via `SpeechRecognition` (`en-IN`).
+  * `POST /generate-vr-world` runs `build_vr_world()`, saves the final `2048×1024` equirectangular `.jpg` to `backend/static/uploads/` and `unity/VitaVerseVR/Assets/Panoramas/`, records `media_type = "ai_world"` in `custom_media`, logs `AI Environment: <Place>` (`shap_top = "ai_world"`) into `telemetry_logs`, updates `active_vr_state`, and broadcasts over `/ws/vr-sync`.
+* **Unity VR (`SceneEnvironmentManager.cs` & `EnvironmentAudioManager.cs`):** Downloads or loads the `custom_gen_*` texture onto the panoramic skybox and enforces a **strict silent policy** (all built-in nature/pool sounds stop immediately; only **Memory Audio Therapy** plays if explicitly enabled in Tab 3).
+
+#### How It Works (Step-by-Step Pipeline)
+1. **Intent Extraction & Geocoding:** `extract_location_query()` strips conversational prefixes (*"I want to go to..."*) and `geocode_location()` queries **OpenStreetMap Nominatim** (`extratags=1`) for exact `(lat, lon)`, `wikipedia`, `website`, and `wikidata` tags, pinning the spot on the live map.
+2. **Real-World 360° & Exterior-First Photo Resolution (`Auto` / `Real 360° Only`):**
+   * **Tier 1 (True 360° Street View):** Checks **Panoramax** and **KartaView** within ~500–600m of `(lat, lon)`.
+   * **Tier 2 (Exact Wikimedia 360°):** Searches Wikimedia Commons `360° panoramas` requiring matching location tokens.
+   * **Tier 3 (Real Location Photo):** Checks **Wikimedia Commons GPS Geosearch** (`600m`, rejecting indoor/cinema/PVR/logo photos unless requested and prioritizing exterior/building tags) and **Wikipedia** lead photos.
+   * **Tier 4 (Openverse CC):** Queries **Openverse** (`api.openverse.org`) for Creative Commons exterior photos (skipping logos/icons).
+   * **Tier 5 (Official Website `og:image`):** Reads the public preview photo (`og:image`) from the place's OpenStreetMap `website` or Wikidata `P856` URL.
+   * **Tier 6 (AI Fallback, `Auto` only):** If no open-licensed real photo exists, `generate_pollinations_360()` synthesizes an exterior street-level landscape via **Pollinations Flux** (`Poly Haven` CC0 is used only for non-geocoded generic nature prompts).
+3. **Crisp Seam-Free 360° Skybox Wrapping:** `wrap_photo_to_equirectangular_360()` mirrors the scene horizontally (`[Photo | Mirrored Photo]`) across the full `2048×1024` eye-level horizon band with zero horizontal blur wall and smooth `56px` vertical sky/ground cosine feathering.
 
 ---
 
@@ -226,14 +254,14 @@ $$\text{SpO}_2 \sim \mathcal{N}(\mu, \sigma^2), \quad \text{HR} \sim \mathcal{N}
 | **`SunsetFire`** | `adjust` | `the_sky_is_on_fire_4k.exr` | Tone-mapped `.jpg` | Fiery twilight horizon with vibrant clouds | Vivid orange sunset (1.30), amber fog |
 | **`Home`** | `support` | `home_360.jpg` | Direct JPG | Warm Kerala teakwood courtyard architecture | Intimate sheltered lighting (0.65), low stimulation |
 | **`MistyPines`** | `support` | `misty_pines_4k.exr` | Tone-mapped `.jpg` | Quiet mist-covered evergreen pine forest | Soft diffuse forest light (0.70), grounding fog |
-| **`custom_*`** | Any | Dynamic (`custom_*.jpg`) | Direct upload | Patient's personal memories (garden, home) | Balanced neutral daylight (1.10) |
+| **`custom_*` / `custom_gen_*`** | Any | Dynamic (`custom_*.jpg`) | Direct upload / Tab 5 map | Patient's personal memories or real-world AI/Map 360° locations | Balanced daylight (1.10); **Silent** unless Memory Audio is active |
 
 ### Ambient Audio & Memory Audio Mapping Logic
 
 ![VitaVerse Audio Priority & Environment Mapping Engine](resources/docs/images/VitaVerse_Audio_Logic.png)
 
 * **Storage Location:** Production ambient audio files reside in `resources/audio/` and are mirrored to `unity/VitaVerseVR/Assets/Resources/Audio/EnvironmentSounds/`.
-* **Memory Audio Therapy:** Uploaded tracks are saved under `backend/static/uploads/`, mirrored to `unity/VitaVerseVR/Assets/Resources/Audio/MemoryAudio/`, and previewable directly via the browser waveform player in Tab 3.
+* **Memory Audio Therapy & Tab 5 Silence Policy:** Uploaded tracks are saved under `backend/static/uploads/`, mirrored to `unity/VitaVerseVR/Assets/Resources/Audio/MemoryAudio/`, and previewable directly via the browser waveform player in Tab 3. **Custom uploads and Tab 5 AI Map / 360° World scenes remain strictly silent unless Memory Audio Therapy is explicitly enabled.**
 
 ---
 
@@ -254,17 +282,18 @@ VitaVerse/                               ← Repository Root
 │   ├── models.py                        ← ORM tables: patients, telemetry_logs, active_vr_state, custom_media
 │   ├── db_service.py                    ← Schema initialization, default seeding & serializers
 │   ├── reports.py                       ← Shift PDF (fpdf2) & CSV generator + scene effectiveness scoring
+│   ├── world_gen.py                     ← Free OSM map + real 360°/Wikipedia GPS photo + Pollinations AI + voice STT
 │   ├── ws_manager.py                    ← WebSocket ConnectionManager (/ws/vr-sync)
-│   ├── main.py                          ← Complete FastAPI server (REST, WS, SHAP, static mounts)
+│   ├── main.py                          ← Complete FastAPI server (REST, WS, SHAP, Tab 5 world gen, static mounts)
 │   ├── requirements.txt                 ← Backend dependency specs
 │   └── static/
 │       ├── previews/                    ← OpenCV tone-mapped .jpg browser previews for .exr scenes
-│       └── uploads/                     ← Uploaded custom 360° photos & memory audio tracks
+│       └── uploads/                     ← Uploaded custom 360° photos, Tab 5 AI worlds & memory audio tracks
 │
 ├── frontend/                            ← React 18 Clinician Console (Vite + Dual-Theme CSS)
 │   ├── index.html
 │   ├── package.json
-│   ├── vite.config.js                   ← Vite proxy config (/predict, /ws, /reports, /static, /panoramas)
+│   ├── vite.config.js                   ← Vite proxy config (/predict, /ws, /reports, /generate-vr-world, /static, /panoramas)
 │   ├── dist/                            ← Compiled production bundle served by FastAPI
 │   └── src/
 │       ├── App.jsx                      ← Console root state, WebSocket sync, theme toggle, patient modal
@@ -272,11 +301,12 @@ VitaVerse/                               ← Repository Root
 │       ├── main.jsx
 │       └── components/
 │           ├── Header.jsx               ← Patient selector, +Patient, Dark/Light toggle, Chime, Emergency Fade
-│           ├── Sidebar.jsx              ← Navigation menu & WS live latency indicator
+│           ├── Sidebar.jsx              ← 5-tab navigation menu & WS live latency indicator
 │           ├── TelemetryTab.jsx         ← Sliders, 3-track Vitals Trend chart, SHAP breakdown, baseline & notes
 │           ├── ScenariosTab.jsx         ← Simulation presets, Effectiveness bar gauges, 360° preview, VR grid
 │           ├── PersonalizedTab.jsx      ← Stacked Custom 360° uploader + Memory Audio waveform player
-│           ├── AuditLogTab.jsx          ← PostgreSQL audit log table + PDF/CSV export buttons
+│           ├── AuditLogTab.jsx          ← PostgreSQL audit log table (incl. AI Environments) + PDF/CSV export
+│           ├── WorldExplorerTab.jsx     ← Tab 5: Voice/Text input, OpenStreetMap pin & crisp 360° VR preview
 │           ├── ToastAlert.jsx           ← Clinical safety alert banner + Web Audio chime synthesizer
 │           └── MedicalIcons.jsx         ← Animated heart, O2 orbital, ECG/PPG/HRV traces & nav icons
 │
@@ -290,12 +320,12 @@ VitaVerse/                               ← Repository Root
 │
 ├── resources/                           ← Assets, Docs, Postman & Automated Tests
 │   ├── audio/                           ← Master ambient MP3 soundscapes
-│   ├── docs/images/                     ← High-res Architecture, PostgreSQL ERD & Tabs 1–4 blueprints
+│   ├── docs/images/                     ← High-res Architecture, PostgreSQL ERD, Audio & Tabs 1–5 blueprints
 │   ├── postman/
-│   │   └── VitaVerse.postman_collection.json ← Complete Postman v2.1 collection (27 requests + 51 tests)
-│   └── tests/                           ← Automated pytest suite (26 tests)
+│   │   └── VitaVerse.postman_collection.json ← Complete Postman v2.1 collection (33 requests + 59 tests)
+│   └── tests/                           ← Automated pytest suite (27 tests)
 │       ├── conftest.py                  ← Isolated SQLite test DB fixture (keeps PostgreSQL clean)
-│       ├── test_api.py                  ← 23 API, DB, WebSocket, report, upload & memory audio tests
+│       ├── test_api.py                  ← 24 API, DB, WebSocket, report, upload, audio & Tab 5 world gen tests
 │       └── test_model.py                ← 3 ML dataset & inference unit tests
 │
 └── unity/
@@ -327,6 +357,12 @@ VitaVerse/                               ← Repository Root
    DATABASE_URL=postgresql+psycopg://postgres:YOUR_PASSWORD@localhost:5432/vitaverse
    ```
 3. On first startup, `backend/db_service.py` automatically creates all 4 tables (`patients`, `telemetry_logs`, `active_vr_state`, `custom_media`) and seeds default Patient `#VV-4029`.
+4. To inspect live Tab 5 audit & media records inside **pgAdmin 4 Query Tool**:
+   ```sql
+   SELECT id, scene_name, comfort_class, shap_top, created_at FROM telemetry_logs ORDER BY id DESC LIMIT 10;
+   SELECT id, media_type, file_key, display_name FROM custom_media ORDER BY id DESC LIMIT 10;
+   SELECT patient_id, scene_name, display_name, memory_audio_active FROM active_vr_state;
+   ```
 
 ---
 
@@ -340,11 +376,11 @@ pip install -r requirements.txt
 ---
 
 ### Step 3: Verify the System with Automated Tests
-Run all **26 automated pytest tests** (automatically isolated to a temporary SQLite test file via `resources/tests/conftest.py` so your PostgreSQL `vitaverse` data stays untouched):
+Run all **27 automated pytest tests** (automatically isolated to a temporary SQLite test file via `resources/tests/conftest.py` so your PostgreSQL `vitaverse` data stays untouched):
 ```powershell
 .\run.bat test
 ```
-Expected result: `26 passed`.
+Expected result: `27 passed`.
 
 ---
 
@@ -361,7 +397,7 @@ Accessible endpoints:
 
 ### Step 5: Test All Endpoints & Run Automated Assertions in Postman
 A complete **Postman v2.1 Test Collection** is included at:
-`resources/postman/VitaVerse.postman_collection.json` (**27 requests** and **51 automated `pm.test()` assertions**).
+`resources/postman/VitaVerse.postman_collection.json` (**33 requests** and **59 automated `pm.test()` assertions** across 6 folders).
 
 1. Open **Postman** → Click **Import** → Select `VitaVerse/resources/postman/VitaVerse.postman_collection.json`.
 2. Ensure FastAPI is running (`.\run.bat`).
@@ -369,14 +405,15 @@ A complete **Postman v2.1 Test Collection** is included at:
    * `baseUrl`: `http://127.0.0.1:8000`
    * `patientCode`: `VV-4029` (automatically normalized to `#VV-4029` by FastAPI)
    * `testPatientCode`: dynamically generated via a Pre-request script when running `Create New Patient Profile` so Collection Runner can re-run repeatedly without duplicate-ID errors, then `Switch Active Patient` restores `#VV-4029`.
-   * `customFilename`: automatically populated when uploading a panorama in Folder 5.
+   * `customFilename` & `genFilename`: automatically populated when uploading a panorama in Folder 5 or generating a Tab 5 AI world in Folder 6.
 4. Included Endpoint & Test Folders:
    * **1. System & Health (5 requests):** `GET /`, `GET /health`, `GET /metadata`, `GET /scenarios`, `GET /environments` (checks status, model readiness, `>90%` accuracy, and 7 built-in scenes).
    * **2. ML Inference, SHAP & Validation (4 requests):** `POST /predict` for `CALM`, `ADJUST`, `SUPPORT` (`SpO₂ < 92%` safety alert + SHAP waterfall length `3`) plus an out-of-bounds `SpO₂ = 150` validation check (`422`).
-   * **3. Patient Roster & Adaptive Baseline (5 requests):** `GET /patients`, `POST /patients` (dynamic patient), `POST /patients/{{patientCode}}/activate`, `PATCH /patients/{{patientCode}}`, `GET /patients/{{patientCode}}/effectiveness`.
+   * **3. Patient Roster & Adaptive Baseline (6 requests):** `GET /patients`, `POST /patients` (dynamic patient), `POST /patients/{{patientCode}}/activate`, `PATCH /patients/{{patientCode}}`, `GET /patients/{{patientCode}}/effectiveness`, `DELETE /patients/{{testPatientCode}}/effectiveness` (verifies Before vs. After VR effectiveness reset).
    * **4. VR Sync, Emergency & Clinical Reports (6 requests):** `GET/POST /active-environment`, `POST /emergency-exit` (verifies reset to `Home` & muted audio), `GET /session-log`, `GET /reports/{{patientCode}}/pdf` (verifies `%PDF` binary header), `GET /reports/{{patientCode}}/csv` (verifies clinical CSV column headers).
    * **5. Custom 360° Media & Memory Audio Therapy (7 requests):** `POST /upload-panorama`, `DELETE /custom-panorama/{{customFilename}}`, built-in asset delete protection check (`DELETE /custom-panorama/pool_360.jpg` → `400 Safety restriction`), `GET /memory-audio`, `POST /upload-memory-audio`, `POST /memory-audio/toggle`, `DELETE /memory-audio`.
-5. **Run All Tests Automatically:** Right-click the collection in Postman → **Run collection** → **Run VitaVerse** to execute all assertions in sequence. *(Note: To test actual binary uploads in Folders 5.1 & 5.5, select any local `.jpg`/`.mp3` file in the `file` form-data field first.)*
+   * **6. Tab 5 — AI Map, Voice & 360° World Explorer (5 requests):** `POST /generate-vr-world` (*Anna Centenary Library, Chennai*), `GET /session-log` (asserts `AI Environment:` & `shap_top = 'ai_world'`), `GET /active-environment`, `POST /voice-transcribe`, and `DELETE /custom-panorama/{{genFilename}}`.
+5. **Run All Tests Automatically:** Right-click the collection in Postman → **Run collection** → **Run VitaVerse** to execute all assertions in sequence. *(Note: To test actual binary uploads in Folders 5.1, 5.5 & 6.4, select any local `.jpg`/`.mp3`/`.wav` file in the `file` form-data field first.)*
 
 *(For live WebSocket testing in Postman, open a **New → WebSocket Request** and connect to `ws://127.0.0.1:8000/ws/vr-sync`.)*
 
@@ -390,7 +427,8 @@ A complete **Postman v2.1 Test Collection** is included at:
    * Test **Tab 1** sliders, 3-track trend chart hover, SHAP breakdown, and patient baseline calibration.
    * Test **Tab 2** presets, Before/After VR effectiveness scores, and drag-to-pan 360° browser preview.
    * Test **Tab 3** custom 360° upload and Memory Audio Therapy (preview waveform in browser before streaming).
-   * Test **Tab 4** audit log and download PDF / CSV shift reports.
+   * Test **Tab 4** audit log (`Pool`/`Beach`/`Home` and `AI Environment: ...`) and download PDF / CSV shift reports.
+   * Test **Tab 5** Voice-to-VR (`Speak Place` or type *"Anna Centenary Library, Chennai"*), view the OpenStreetMap pin + crisp 360° preview, and confirm Unity stays silent unless Memory Audio Therapy is active.
 
 ---
 

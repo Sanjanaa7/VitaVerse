@@ -130,6 +130,7 @@ export default function ScenariosTab({
   streamEnvironment,
   deleteCustomPhoto,
   effectivenessList,
+  onResetEffectiveness,
 }) {
   const [previewKey, setPreviewKey] = useState(null);
   const previewEnv = (previewKey && allEnvironments[previewKey])
@@ -174,7 +175,21 @@ export default function ScenariosTab({
         <div className="card">
           <div className="card-head">
             <span className="card-title">Before vs. After VR Effectiveness</span>
-            <span className="card-tag">Per-Patient Scene Ranking</span>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+              {onResetEffectiveness && (
+                <button
+                  type="button"
+                  className="env-delete-btn"
+                  style={{ padding: '4px 10px', fontSize: '0.72rem', fontWeight: 700 }}
+                  disabled={!effectivenessList || effectivenessList.length === 0}
+                  onClick={onResetEffectiveness}
+                  title="Reset Before vs. After VR effectiveness scores for this patient"
+                >
+                  ↺ Reset
+                </button>
+              )}
+              <span className="card-tag">Per-Patient Scene Ranking</span>
+            </div>
           </div>
           {(!effectivenessList || effectivenessList.length === 0) ? (
             <div style={{ fontSize: '0.78rem', color: 'var(--text-dim)', padding: '12px 0' }}>

@@ -356,3 +356,65 @@ def test_websocket_vr_sync_and_reports_and_emergency_exit():
     em_resp = client.post("/emergency-exit")
     assert em_resp.status_code == 200
     assert em_resp.json()["vr_state"]["scene_name"] == "Home"
+
+
+def test_tab5_world_generator_and_voice_transcribe(monkeypatch):
+    """Verify Tab 5 location extraction, /generate-vr-world streaming, cleanup, and /voice-transcribe."""
+    import io, struct, wave
+    from PIL import Image
+    from backend import main as main_mod
+    from backend.world_gen import extract_location_query
+
+    assert extract_location_query("I want to go to Chennai library") == "Chennai library"
+    assert extract_location_query("Take me to Marina Beach please!") == "Marina Beach please"
+
+    # Build tiny valid JPEG bytes for deterministic offline test
+    buf = io.BytesIO()
+    Image.new("RGB", (64, 32), color=(80, 140, 180)).save(buf, format="JPEG")
+    fake_jpg = buf.getvalue()
+
+    def fake_build_world(prompt, mood="calm_day", mode="auto"):
+        return {
+            "query": extract_location_query(prompt),
+            "display_name": "Anna Centenary Library",
+            "source": "OpenStreetMap + AI 360°",
+            "geo": {"lat": 13.017, "lon": 80.239, "name": "Anna Centenary Library", "display_name": "Chennai, India"},
+            "image_bytes": fake_jpg,
+        }
+
+    monkeypatch.setattr(main_mod, "build_vr_world", fake_build_world)
+    resp = client.post("/generate-vr-world", json={"prompt": "I want to go to Chennai library", "mood": "calm_day", "mode": "auto"})
+    assert resp.status_code == 200
+    data = resp.json()
+    assert data["status"] == "success"
+    assert data["display_name"] == "Anna Centenary Library"
+    assert data["geo"]["lat"] == 13.017
+    gen_file = data["file"]
+    assert gen_file.startswith("custom_gen_")
+
+    # Verify Audit Log records the AI Environment (not Pool)
+    log_resp = client.get("/session-log")
+    assert log_resp.status_code == 200
+    scenes = [item["scene"] for item in log_resp.json()["session_log"]]
+    assert any("AI Environment: Anna Centenary Library" in s for s in scenes)
+
+    # Reset Before vs. After VR effectiveness history
+    rst = client.delete("/patients/VV-4029/effectiveness")
+    assert rst.status_code == 200
+    assert rst.json()["status"] == "success"
+    assert rst.json()["effectiveness"] == []
+
+    # Delete generated custom panorama via safety-guarded endpoint
+    del_resp = client.delete(f"/custom-panorama/{gen_file}")
+    assert del_resp.status_code == 200
+
+    # Verify /voice-transcribe handles silent WAV safely
+    wav_buf = io.BytesIO()
+    with wave.open(wav_buf, "wb") as wf:
+        wf.setnchannels(1)
+        wf.setsampwidth(2)
+        wf.setframerate(16000)
+        wf.writeframes(struct.pack("<1600h", *([0] * 1600)))
+    vt = client.post("/voice-transcribe", files={"file": ("voice.wav", wav_buf.getvalue(), "audio/wav")})
+    assert vt.status_code == 200
+    assert vt.json()["status"] == "unmatched"

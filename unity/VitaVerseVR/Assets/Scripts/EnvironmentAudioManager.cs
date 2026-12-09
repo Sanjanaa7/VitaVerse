@@ -60,7 +60,7 @@ namespace VitaVerse
             if (!string.IsNullOrEmpty(envKey)) currentEnvKey = envKey;
             if (audioSource == null) return;
 
-            // If Memory Audio Therapy is active, it plays across all scenarios and environments
+            // If Memory Audio Therapy is active, it plays across all scenarios & environments (including Tab 5 AI worlds)
             if (isMemoryAudioActive && memoryAudioClip != null)
             {
                 if (audioSource.clip != memoryAudioClip || !audioSource.isPlaying)
@@ -72,13 +72,15 @@ namespace VitaVerse
                 return;
             }
 
-            if (string.IsNullOrEmpty(envKey) || envKey.StartsWith("custom_"))
+            // Custom uploads and Tab 5 AI Map / 360° worlds MUST stay silent unless Memory Audio Therapy is active
+            if (string.IsNullOrEmpty(currentEnvKey) || currentEnvKey.StartsWith("custom_") || !clipMap.ContainsKey(currentEnvKey))
             {
                 audioSource.Stop();
+                audioSource.clip = null;
                 return;
             }
 
-            if (clipMap.TryGetValue(envKey, out AudioClip clip) && clip != null)
+            if (clipMap.TryGetValue(currentEnvKey, out AudioClip clip) && clip != null)
             {
                 if (audioSource.clip != clip || !audioSource.isPlaying)
                 {
@@ -90,6 +92,7 @@ namespace VitaVerse
             else
             {
                 audioSource.Stop();
+                audioSource.clip = null;
             }
         }
 

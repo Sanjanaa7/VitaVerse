@@ -216,6 +216,11 @@ namespace VitaVerse
                                     }
                                     else
                                     {
+                                        // Immediately silence built-in ambient audio when entering a Custom / Tab 5 AI world (keeps Memory Audio if active)
+                                        if (audioManager != null)
+                                        {
+                                            audioManager.PlaySound(targetKey);
+                                        }
                                         StartCoroutine(ApplyCustomUpload(res));
                                     }
                                 }
@@ -235,7 +240,8 @@ namespace VitaVerse
                                     {
                                         if (audioManager != null)
                                         {
-                                            audioManager.DisableMemoryAudio(currentEnvironmentName);
+                                            string fallbackKey = !string.IsNullOrEmpty(lastLoadedScene) ? lastLoadedScene : currentEnvironmentName;
+                                            audioManager.DisableMemoryAudio(fallbackKey);
                                         }
                                     }
                                 }
@@ -381,7 +387,8 @@ namespace VitaVerse
                 lastLoadedScene = filename;
                 currentEnvironmentName = !string.IsNullOrEmpty(res.display_name) ? res.display_name : res.scene_name;
                 currentComfortClass = !string.IsNullOrEmpty(res.comfort_class) ? res.comfort_class : "calm";
-                if (audioManager != null) audioManager.StopSound();
+                // Enforce Tab 5 / Custom silence unless Memory Audio Therapy is active
+                if (audioManager != null) audioManager.PlaySound(filename);
                 Debug.Log($"[SceneEnvironmentManager] Custom photo active in VR: {currentEnvironmentName}");
             }
         }

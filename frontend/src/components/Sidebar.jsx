@@ -4,6 +4,7 @@ import {
   NavEnvironmentsIcon,
   NavPersonalizedIcon,
   NavAuditIcon,
+  NavWorldGenIcon,
 } from './MedicalIcons';
 
 export default function Sidebar({ activeTab, setActiveTab, wsConnected }) {
@@ -44,6 +45,13 @@ export default function Sidebar({ activeTab, setActiveTab, wsConnected }) {
           <div className="nav-text">
             <span className="nav-title">Session Audit Log</span>
             <span className="nav-sub">PostgreSQL Audit Trail</span>
+          </div>
+        </button>
+        <button className={`nav-tab ${activeTab === 'tab-worldgen' ? 'active' : ''}`} onClick={() => setActiveTab('tab-worldgen')}>
+          <span className="nav-icon"><NavWorldGenIcon /></span>
+          <div className="nav-text">
+            <span className="nav-title">AI Map &amp; 360° World</span>
+            <span className="nav-sub">Voice &amp; Real-World VR</span>
           </div>
         </button>
       </nav>
