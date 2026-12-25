@@ -1,0 +1,52 @@
+================================================================================
+VitaVerse — Core Algorithms 
+================================================================================
+
+Algorithm 1: Adaptive Biofeedback Classification & VR Selection
+--------------------------------------------------------------------------------
+Input:  Vitals V = (SpO2, HR, HRV), Active Patient P (baseline B_P), Logs L
+Output: Comfort Tier C, VR Scene S, SHAP Waterfall D, Safety Advisory A
+
+ 1: T <- ComputeTemporalFeatures(L, V)                  // 30s avg, dHR, dHRV, spike
+ 2: V_cal <- ApplyBaselineOffset(T, B_P)                // COPD / resting baseline
+ 3: C, conf <- RandomForest.Predict(V_cal)              // CALM / ADJUST / SUPPORT
+ 4: D <- SHAP_TreeExplainer(RandomForest, V_cal)        // Directional drivers
+ 5: if (V.SpO2 < 92) or (V.HR > 120) or (V.HR < 45) then // Safety guardrail
+ 6:     A <- 'SAFETY_ALERT' ; NotifyToastAndChime()     // Toast + audio chime
+ 7: else  A <- NULL                                     // Normal bounds
+ 8: S <- MapClassToEnvironment(C)                       // Pool / Beach / Home
+ 9: PersistPostgreSQL(P.id, V, C, S, D, A)              // Logs & active VR state
+10: BroadcastWebSocket('/ws/vr-sync', S, C, A)          // <50ms WS + 1.2s Unity
+11: return (C, S, D, A)                                 // End cycle
+
+Safety Invariant:
+  1-Click Emergency Fade (POST /emergency-exit) overrides S -> Home
+  (Calming Sanctuary) and immediately mutes all audio.
+
+
+================================================================================
+
+Algorithm 2: Voice-to-VR 360° Generation & Silent Audio Policy (Tab 5)
+--------------------------------------------------------------------------------
+Input:  Query Q (WAV / Text), Mode M in {auto, real_only, ai_only}, MemoryAudioActive
+Output: Seam-Free 2048x1024 Skybox I_360, OpenStreetMap Pin (lat, lon)
+
+ 1: if Q is audio_clip then Q <- SpeechToText(Q)        // 4s WAV STT (en-IN)
+ 2: Q_clean <- ExtractLocationIntent(Q)                 // Strip 'I want to go to'
+ 3: (lat, lon, tags) <- NominatimGeocode(Q_clean)       // OpenStreetMap pin
+ 4: I_raw <- NULL                                       // Init panorama buffer
+ 5: if M in {auto, real_only} then                      // 6-tier free lookup
+ 6:     I_raw <- FirstMatch(Panoramax, KartaView, Wiki360, // Street 360° sources
+ 7:         WikimediaGeo600mExt, Wikipedia, Openverse, OG) // Exterior & website OG
+ 8: if (I_raw is NULL) and (M != real_only) then        // No real photo found
+ 9:     I_raw <- PollinationsExterior(Q_clean, lat, lon)   // Free AI fallback
+10: I_360 <- WrapEquirectangular(I_raw, 2048, 1024)     // Seam-free 2:1 wrap
+11: LogAuditTrail('AI Environment: ' + Q_clean)         // PostgreSQL audit log
+12: StreamToUnity(I_360)                                // Mirror & push via WS
+13: if MemoryAudioActive then PlayMemoryAudio() else StopAll() // Strict silent policy
+14: return (I_360, lat, lon)                            // End pipeline
+
+Audio Policy:
+  Tab 5 AI / Map scenes (custom_gen_*) stop all built-in nature loops
+  and remain SILENT unless Memory Audio Therapy is active in Tab 3.
+================================================================================
