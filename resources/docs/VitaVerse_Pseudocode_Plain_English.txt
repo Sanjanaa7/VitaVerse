@@ -1,0 +1,81 @@
+================================================================================
+VitaVerse — Plain-English Explanation of Core Algorithms
+(Companion guide to VitaVerse_Pseudocode.txt for Report / Viva / Paper)
+================================================================================
+
+Algorithm 1: How VitaVerse Monitors Vitals & Picks a VR Scene
+--------------------------------------------------------------------------------
+Goal: Take the patient's current vital signs (SpO2, HR, HRV), decide how
+comfortable or stressed they are, warn the clinician if vitals are unsafe, and
+automatically update the VR headset.
+
+Step-by-Step Explanation:
+- Lines 1-2 (Smooth & Personalize the Vitals):
+  First, it looks at the patient's recent readings to calculate 30-second
+  averages, changes in heart rate/HRV, and sudden stress spikes
+  (ComputeTemporalFeatures). Then it adjusts those numbers using that specific
+  patient's normal resting baseline (ApplyBaselineOffset) -- for example, so a
+  COPD patient whose normal oxygen is ~91% is not falsely flagged as panicking.
+
+- Lines 3-4 (AI Prediction + Explanation):
+  The Random Forest model predicts one of three comfort levels: CALM, ADJUST,
+  or SUPPORT, along with a confidence score. Then SHAP (SHAP_TreeExplainer)
+  explains why the AI chose that level (for example, showing whether low HRV
+  pushed the decision toward SUPPORT).
+
+- Lines 5-7 (Safety Guardrail):
+  If oxygen drops below 92% (SpO2 < 92), or heart rate goes above 120 or below
+  45 bpm, it raises a SAFETY_ALERT, pops up a clinical toast warning, and plays
+  an alert chime. Otherwise, no alert is raised.
+
+- Lines 8-11 (Pick VR Scene, Save & Sync):
+  It maps the comfort tier to a matching VR environment (CALM -> Pool,
+  ADJUST -> Beach, SUPPORT -> Home), saves everything into PostgreSQL
+  (telemetry_logs and active_vr_state), pushes the update to the clinician
+  console in <50ms via WebSocket (/ws/vr-sync) and to Unity (1.2s sync), and
+  returns the result.
+
+Safety Invariant (Emergency Override):
+  At any moment, if the clinician clicks the 1-Click Emergency Fade button
+  (POST /emergency-exit), the system overrides everything, immediately switches
+  the VR headset to Home (Calming Sanctuary), and mutes all audio.
+
+
+================================================================================
+
+Algorithm 2: How Tab 5 Turns Voice or Place Names into a 360° VR World
+--------------------------------------------------------------------------------
+Goal: Let the patient or clinician speak or type a real-world place (such as
+"Anna Centenary Library, Chennai"), pin it on a map, load a crisp 360° view of
+it in Unity VR, and keep audio strictly silent unless Memory Audio is turned on.
+
+Step-by-Step Explanation:
+- Lines 1-3 (Understand the Place & Find It on the Map):
+  If the user spoke into the mic (audio_clip), it converts the 4-second voice
+  clip into text (SpeechToText). Next, it removes filler words like "I want to
+  go to" (ExtractLocationIntent) and looks up the exact latitude, longitude,
+  and map tags on OpenStreetMap (NominatimGeocode).
+
+- Lines 4-9 (Find a Real Photo First, AI Only as Backup):
+  If the mode allows real photos (auto or real_only), it checks 6 free sources
+  in order and stops at the first valid match:
+    1. Panoramax / KartaView (real street-level 360° views)
+    2. Wikimedia Commons 360° panoramas
+    3. Wikimedia GPS photos within 600m (filtering out indoor/cinema/logo
+       images) + Wikipedia lead photo
+    4. Openverse Creative Commons exterior photos
+    5. Official Website preview image (og:image) from the place's map tags
+  If no real photo is found and the mode is not real_only, it generates an
+  exterior panoramic view using Pollinations AI (PollinationsExterior).
+
+- Lines 10-12 (Make It VR-Ready, Log It & Send to Headset):
+  It wraps the photo into a seamless 2048x1024 360° skybox
+  (WrapEquirectangular) with mirrored edges and smooth sky/ground blending,
+  logs "AI Environment: <Place>" into the PostgreSQL audit log, and streams
+  the image to Unity VR.
+
+- Lines 13-14 (Strict Silent Audio Policy):
+  If Memory Audio Therapy is turned ON in Tab 3 (MemoryAudioActive), it plays
+  that personal family voice/prayer/music track. Otherwise, it runs StopAll()
+  so no built-in nature/pool sounds play during Tab 5 exploration.
+================================================================================
